@@ -113,12 +113,12 @@ export const FacultyPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Faculty Roster</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Faculty Roster</h1>
           <p className="text-sm text-slate-500 mt-1">Manage teaching staff, subject authorizations, and exam authoring access.</p>
         </div>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
         >
           <Plus size={18} />
           <span>Add Faculty</span>
@@ -126,7 +126,7 @@ export const FacultyPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#CBD5E1] shadow-sm">
         <div className="relative flex-1 max-w-md">
           <Search size={18} className="absolute left-3 top-2.5 text-slate-400" />
           <input
@@ -134,7 +134,7 @@ export const FacultyPage: React.FC = () => {
             placeholder="Search faculty by name, email, department, or subject tag..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+            className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
           />
         </div>
         <div className="text-sm text-slate-500">
@@ -143,7 +143,7 @@ export const FacultyPage: React.FC = () => {
       </div>
 
       {/* Faculty Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-slate-400">Loading faculty members...</div>
         ) : filteredFaculties.length === 0 ? (
@@ -151,7 +151,7 @@ export const FacultyPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600 uppercase text-xs font-semibold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 uppercase text-xs font-semibold border-b border-[#CBD5E1]">
                 <tr>
                   <th className="px-6 py-3.5">Faculty Name</th>
                   <th className="px-6 py-3.5">Contact Details</th>
@@ -170,7 +170,7 @@ export const FacultyPage: React.FC = () => {
                           {fac.name?.charAt(0).toUpperCase() || 'F'}
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-800">{fac.name}</p>
+                          <p className="font-semibold text-[#0F172A]">{fac.name}</p>
                           <p className="text-xs text-slate-400">{fac.username}</p>
                         </div>
                       </div>
@@ -245,8 +245,8 @@ export const FacultyPage: React.FC = () => {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-800">Add Faculty Member</h2>
+            <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#0F172A]">Add Faculty Member</h2>
               <button
                 onClick={() => setModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg font-bold"
@@ -273,7 +273,7 @@ export const FacultyPage: React.FC = () => {
                   placeholder="e.g. Dr. Richard Feynman"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -287,7 +287,7 @@ export const FacultyPage: React.FC = () => {
                   placeholder="feynman@apex.edu"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -300,7 +300,7 @@ export const FacultyPage: React.FC = () => {
                   placeholder="+919876543210"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -313,7 +313,7 @@ export const FacultyPage: React.FC = () => {
                   placeholder="e.g. Physics / Mathematics"
                   value={formData.department}
                   onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -326,7 +326,7 @@ export const FacultyPage: React.FC = () => {
                   placeholder="e.g. Mechanics, Thermodynamics, Quantum"
                   value={formData.subjects}
                   onChange={(e) => setFormData({ ...formData, subjects: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -339,7 +339,7 @@ export const FacultyPage: React.FC = () => {
                   placeholder="FacultyPass#2026 (Leave blank for default)"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -349,7 +349,7 @@ export const FacultyPage: React.FC = () => {
                   id="faculty-active"
                   checked={formData.is_active}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                  className="rounded text-primary-500 focus:ring-primary-500/20 w-4 h-4"
+                  className="rounded text-primary-500 focus:ring-[#2563EB]/20 w-4 h-4"
                 />
                 <label htmlFor="faculty-active" className="text-sm text-slate-700 font-medium">
                   Active faculty account
@@ -367,7 +367,7 @@ export const FacultyPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl transition-colors disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Creating...' : 'Create Faculty'}
                 </button>

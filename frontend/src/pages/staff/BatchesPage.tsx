@@ -114,12 +114,12 @@ export const BatchesPage: React.FC = () => {
       {/* Header Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Batches & Cohorts</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Batches & Cohorts</h1>
           <p className="text-sm text-slate-500 mt-1">Manage academic streams, cohort classes, and candidate groups.</p>
         </div>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
         >
           <Plus size={18} />
           <span>Add Batch</span>
@@ -127,7 +127,7 @@ export const BatchesPage: React.FC = () => {
       </div>
 
       {/* Filter / Search Bar */}
-      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#CBD5E1] shadow-sm">
         <div className="relative flex-1 max-w-md">
           <Search size={18} className="absolute left-3 top-2.5 text-slate-400" />
           <input
@@ -135,7 +135,7 @@ export const BatchesPage: React.FC = () => {
             placeholder="Search batches by name, code, or stream..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+            className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
           />
         </div>
         <div className="text-sm text-slate-500">
@@ -144,7 +144,7 @@ export const BatchesPage: React.FC = () => {
       </div>
 
       {/* Data Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-slate-400">Loading batches...</div>
         ) : filteredBatches.length === 0 ? (
@@ -152,7 +152,7 @@ export const BatchesPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600 uppercase text-xs font-semibold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 uppercase text-xs font-semibold border-b border-[#CBD5E1]">
                 <tr>
                   <th className="px-6 py-3.5">Batch Name</th>
                   <th className="px-6 py-3.5">Code</th>
@@ -165,7 +165,7 @@ export const BatchesPage: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {filteredBatches.map((batch) => (
                   <tr key={batch.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-6 py-4 font-semibold text-slate-800">{batch.name}</td>
+                    <td className="px-6 py-4 font-semibold text-[#0F172A]">{batch.name}</td>
                     <td className="px-6 py-4 font-mono text-xs text-primary-600 bg-primary-50/50 px-2 py-0.5 rounded w-max inline-block my-3">
                       {batch.code}
                     </td>
@@ -214,8 +214,8 @@ export const BatchesPage: React.FC = () => {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-800">
+            <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#0F172A]">
                 {editingBatch ? 'Edit Batch' : 'Create New Batch'}
               </h2>
               <button
@@ -244,7 +244,7 @@ export const BatchesPage: React.FC = () => {
                   placeholder="e.g. Class 12 Physics Elite"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -258,7 +258,7 @@ export const BatchesPage: React.FC = () => {
                   placeholder="e.g. C12PE"
                   value={formData.code}
                   onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -274,7 +274,7 @@ export const BatchesPage: React.FC = () => {
                       stream: e.target.value as 'JEE_MAIN' | 'JEE_ADVANCED' | 'NEET' | 'OTHER',
                     })
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-white"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] bg-white"
                 >
                   <option value="JEE_MAIN">JEE Main</option>
                   <option value="JEE_ADVANCED">JEE Advanced</option>
@@ -292,7 +292,7 @@ export const BatchesPage: React.FC = () => {
                   placeholder="Cohort goals, syllabus target, schedule details..."
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -302,7 +302,7 @@ export const BatchesPage: React.FC = () => {
                   id="batch-active"
                   checked={formData.is_active}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                  className="rounded text-primary-500 focus:ring-primary-500/20 w-4 h-4"
+                  className="rounded text-primary-500 focus:ring-[#2563EB]/20 w-4 h-4"
                 />
                 <label htmlFor="batch-active" className="text-sm text-slate-700 font-medium">
                   Active academic cohort
@@ -320,7 +320,7 @@ export const BatchesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl transition-colors disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving...' : editingBatch ? 'Save Changes' : 'Create Batch'}
                 </button>

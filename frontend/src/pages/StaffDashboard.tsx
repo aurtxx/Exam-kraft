@@ -12,6 +12,9 @@ import {
   Search,
   Calendar,
   Layers,
+  KeyRound,
+  AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
 
 type ExamStatusFilter = 'ALL' | 'PUBLISHED' | 'DRAFT' | 'SCHEDULED' | 'CLOSED';
@@ -29,6 +32,33 @@ export const StaffDashboard: React.FC = () => {
     papers: number | null;
     centers: number | null;
   } | null>(null);
+  const [vaultPassword, setVaultPassword] = useState('');
+  const [vaultSubmitting, setVaultSubmitting] = useState(false);
+  const [vaultError, setVaultError] = useState<string | null>(null);
+  const [vaultResult, setVaultResult] = useState<{ status: string; public_key_pem?: string } | null>(null);
+
+  const handleInitializeVault = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vaultPassword.trim()) {
+      setVaultError('Please enter a Super Password to initialize the Answer Vault.');
+      return;
+    }
+    setVaultSubmitting(true);
+    setVaultError(null);
+    try {
+      const res = await apiService.setupOrgVault(vaultPassword);
+      setVaultResult(res);
+      setVaultPassword('');
+    } catch (err: any) {
+      setVaultError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          'Failed to initialize Answer Vault.'
+      );
+    } finally {
+      setVaultSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -82,23 +112,23 @@ export const StaffDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner / Welcome */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-6 border border-[#CBD5E1] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl md:text-2xl font-bold text-[#0F172A] tracking-tight">
             Welcome back, {user?.profile?.full_name || user?.username}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Active Institution: <span className="font-semibold text-primary-600">{organization?.name || '—'}</span>
-            {organization?.slug && <span className="text-xs text-slate-400 ml-2">({organization.slug})</span>}
+          <p className="text-sm text-slate-600 mt-1">
+            Active Institution: <span className="font-semibold text-[#2563EB]">{organization?.name || '—'}</span>
+            {organization?.slug && <span className="text-xs font-mono text-slate-500 ml-2">({organization.slug})</span>}
           </p>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <button type="button" onClick={() => navigate('/admin-portal/examinations')} className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm px-4 py-2 rounded-xl transition-all shadow-sm">
+          <button type="button" onClick={() => navigate('/admin-portal/examinations')} className="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">
             <Plus size={16} />
             <span>Create Exam</span>
           </button>
-          <button type="button" onClick={() => navigate('/admin-portal/students')} className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-sm px-4 py-2 rounded-xl transition-all shadow-sm">
+          <button type="button" onClick={() => navigate('/admin-portal/students')} className="inline-flex items-center gap-2 bg-white hover:bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] font-semibold text-sm px-4 py-2 rounded-lg transition-colors">
             <Users size={16} />
             <span>Add Student</span>
           </button>
@@ -107,46 +137,107 @@ export const StaffDashboard: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 text-primary-500 flex items-center justify-center font-bold">
-            <CheckCircle size={24} />
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-blue-50 text-[#2563EB] border border-blue-200 flex items-center justify-center font-bold">
+            <CheckCircle size={22} />
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Exams</p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">{activeExamCount}</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Exams</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{activeExamCount}</p>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-success-500 flex items-center justify-center font-bold">
-            <Users size={24} />
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold">
+            <Users size={22} />
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Enrolled Students</p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">{counts?.students ?? '—'}</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Enrolled Students</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{counts?.students ?? '—'}</p>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-purple-50 text-review-500 flex items-center justify-center font-bold">
-            <FileText size={24} />
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-bold">
+            <FileText size={22} />
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Question Papers</p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">{counts?.papers ?? '—'}</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Question Papers</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{counts?.papers ?? '—'}</p>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center font-bold">
-            <Building2 size={24} />
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-bold">
+            <Building2 size={22} />
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Exam Centers</p>
-            <p className="text-2xl font-bold text-slate-900 mt-0.5">{counts?.centers ?? '—'}</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Exam Centers</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{counts?.centers ?? '—'}</p>
           </div>
         </div>
       </div>
+
+      {/* Answer Vault Initialization Card */}
+      <section
+        aria-label="Answer Vault Initialization"
+        className="bg-white rounded-xl p-6 border border-[#CBD5E1] space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-blue-50 text-[#2563EB] border border-blue-200 flex items-center justify-center">
+              <KeyRound size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[#0F172A]">Answer Vault</h2>
+              <p className="text-xs text-slate-600">
+                Initialize your institution&apos;s RSA vault keypair to encrypt candidate answer sheets and unlock results.
+              </p>
+            </div>
+          </div>
+          {vaultResult && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+              <ShieldCheck size={14} />
+              <span>Status: {vaultResult.status}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-[#DC2626] text-xs">
+          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">Irreversible Key Loss Warning</p>
+            <p className="mt-0.5 text-red-700">
+              Your Super Password wraps the organization&apos;s private decryption key. EzExam does not store this password in plaintext—if lost, encrypted exam submissions cannot be recovered or unlocked.
+            </p>
+          </div>
+        </div>
+
+        {vaultError && (
+          <div role="alert" className="px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-[#DC2626] text-xs font-semibold">
+            {vaultError}
+          </div>
+        )}
+
+        <form onSubmit={handleInitializeVault} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input
+            type="password"
+            aria-label="Vault Super Password"
+            placeholder="Enter Super Password to initialize Answer Vault..."
+            value={vaultPassword}
+            onChange={(e) => setVaultPassword(e.target.value)}
+            className="flex-1 px-3.5 py-2 rounded-lg border border-[#CBD5E1] text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+          />
+          <button
+            type="submit"
+            disabled={vaultSubmitting}
+            className="inline-flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+          >
+            <KeyRound size={15} />
+            <span>{vaultSubmitting ? 'Initializing...' : 'Initialize Answer Vault'}</span>
+          </button>
+        </form>
+      </section>
 
       {/* Filter and Search Bar */}
       <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">

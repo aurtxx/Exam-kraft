@@ -190,7 +190,7 @@ export const StudentsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Student Roster</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Student Roster</h1>
           <p className="text-sm text-slate-500 mt-1">
             Enrolled candidates, institutional roll numbers, batch groupings, and bulk CSV ingestion.
           </p>
@@ -202,14 +202,14 @@ export const StudentsPage: React.FC = () => {
               setImportResult(null);
               setErrorMsg('');
             }}
-            className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors border border-slate-200"
+            className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors border border-[#CBD5E1]"
           >
             <Upload size={18} />
             <span>Bulk CSV Import</span>
           </button>
           <button
             onClick={openAddModal}
-            className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+            className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
           >
             <Plus size={18} />
             <span>Add Student</span>
@@ -218,7 +218,7 @@ export const StudentsPage: React.FC = () => {
       </div>
 
       {/* Filter / Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#CBD5E1] shadow-sm">
         <div className="flex items-center gap-3 flex-1 min-w-[280px]">
           <div className="relative flex-1">
             <Search size={18} className="absolute left-3 top-2.5 text-slate-400" />
@@ -230,7 +230,7 @@ export const StudentsPage: React.FC = () => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
             />
           </div>
 
@@ -241,7 +241,7 @@ export const StudentsPage: React.FC = () => {
               setSelectedBatch(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+            className="px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
           >
             <option value="">All Batches</option>
             {batches.map((b) => (
@@ -257,7 +257,7 @@ export const StudentsPage: React.FC = () => {
               setSelectedCentre(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white text-slate-700"
+            className="px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] bg-white text-slate-700"
           >
             <option value="">All Centres</option>
             {centers.map((centre) => (
@@ -272,7 +272,7 @@ export const StudentsPage: React.FC = () => {
       </div>
 
       {/* Students Data Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-slate-400">Loading student roster...</div>
         ) : students.length === 0 ? (
@@ -280,7 +280,7 @@ export const StudentsPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600 uppercase text-xs font-semibold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-600 uppercase text-xs font-semibold border-b border-[#CBD5E1]">
                 <tr>
                   <th className="px-6 py-3.5">Roll Number</th>
                   <th className="px-6 py-3.5">Candidate Name</th>
@@ -298,7 +298,7 @@ export const StudentsPage: React.FC = () => {
                       {stud.roll_number || '—'}
                     </td>
                     <td className="px-6 py-4">
-                      <p className="font-semibold text-slate-800">{stud.name}</p>
+                      <p className="font-semibold text-[#0F172A]">{stud.name}</p>
                       <p className="text-xs text-slate-400">{stud.username}</p>
                     </td>
                     <td className="px-6 py-4">
@@ -345,14 +345,14 @@ export const StudentsPage: React.FC = () => {
             <button
               onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page <= 1}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+              className="p-1.5 rounded-lg border border-[#CBD5E1] bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40"
             >
               <ChevronLeft size={16} />
             </button>
             <button
               onClick={() => setPage(Math.min(totalPages, page + 1))}
               disabled={page >= totalPages}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+              className="p-1.5 rounded-lg border border-[#CBD5E1] bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40"
             >
               <ChevronRight size={16} />
             </button>
@@ -364,8 +364,8 @@ export const StudentsPage: React.FC = () => {
       {addModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-800">Enroll Single Student</h2>
+            <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#0F172A]">Enroll Single Student</h2>
               <button
                 onClick={() => setAddModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg font-bold"
@@ -392,7 +392,7 @@ export const StudentsPage: React.FC = () => {
                   placeholder="e.g. 2026101"
                   value={formData.roll_number}
                   onChange={(e) => setFormData({ ...formData, roll_number: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 font-mono"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] font-mono"
                 />
               </div>
 
@@ -406,7 +406,7 @@ export const StudentsPage: React.FC = () => {
                   placeholder="e.g. Aryabhata Sharma"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -456,7 +456,7 @@ export const StudentsPage: React.FC = () => {
                   placeholder="student@institution.edu"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -469,7 +469,7 @@ export const StudentsPage: React.FC = () => {
                   placeholder="+919876543210"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -484,7 +484,7 @@ export const StudentsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl transition-colors disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Enrolling...' : 'Enroll Student'}
                 </button>
@@ -498,10 +498,10 @@ export const StudentsPage: React.FC = () => {
       {bulkModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Upload size={20} className="text-primary-500" />
-                <h2 className="text-lg font-bold text-slate-800">Bulk CSV Import</h2>
+                <h2 className="text-lg font-bold text-[#0F172A]">Bulk CSV Import</h2>
               </div>
               <button
                 onClick={() => setBulkModalOpen(false)}
@@ -588,7 +588,7 @@ export const StudentsPage: React.FC = () => {
                   placeholder="RollNumber,Name,Phone,Email,BatchCode,CentreCode..."
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -603,7 +603,7 @@ export const StudentsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isImporting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {isImporting ? 'Processing & Validating...' : 'Upload & Import'}
                 </button>

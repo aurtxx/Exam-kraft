@@ -105,14 +105,14 @@ export const NoticesPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Notices & Announcements</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Notices & Announcements</h1>
           <p className="text-sm text-slate-500 mt-1">
             Broadcast institutional notifications, admit card alerts, and venue guidelines.
           </p>
         </div>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
         >
           <Plus size={18} />
           <span>New Notice</span>
@@ -122,11 +122,11 @@ export const NoticesPage: React.FC = () => {
       {/* Notices List */}
       <div className="space-y-4">
         {loading ? (
-          <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200">
+          <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-[#CBD5E1]">
             Loading announcements...
           </div>
         ) : notices.length === 0 ? (
-          <div className="p-16 text-center text-slate-400 bg-white rounded-xl border border-slate-200">
+          <div className="p-16 text-center text-slate-400 bg-white rounded-xl border border-[#CBD5E1]">
             <Bell size={40} className="mx-auto mb-2 text-slate-300" />
             <p className="font-semibold text-slate-600">No broadcast notices published yet.</p>
             <p className="text-xs text-slate-400 mt-1">Click "New Notice" above to publish an announcement.</p>
@@ -135,12 +135,12 @@ export const NoticesPage: React.FC = () => {
           notices.map((notice) => (
             <div
               key={notice.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between space-y-3"
+              className="bg-white rounded-2xl border border-[#CBD5E1] p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between space-y-3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-base text-slate-800">{notice.title}</h3>
+                    <h3 className="font-bold text-base text-[#0F172A]">{notice.title}</h3>
                     {notice.is_active ? (
                       <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                         <CheckCircle2 size={12} /> Active
@@ -203,8 +203,8 @@ export const NoticesPage: React.FC = () => {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-800">Publish New Notice</h2>
+            <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#0F172A]">Publish New Notice</h2>
               <button
                 onClick={() => setModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg font-bold"
@@ -231,7 +231,7 @@ export const NoticesPage: React.FC = () => {
                   placeholder="e.g. Schedule for Phase 1 JEE Mock Examinations"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -245,7 +245,7 @@ export const NoticesPage: React.FC = () => {
                   placeholder="Type announcement details, venue guidelines, or reporting instructions..."
                   value={formData.content}
                   onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -254,7 +254,7 @@ export const NoticesPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
                   Target Batches (Select multiple or leave empty for all)
                 </label>
-                <div className="max-h-32 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1">
+                <div className="max-h-32 overflow-y-auto border border-[#CBD5E1] rounded-lg p-2 space-y-1">
                   {batches.map((b) => {
                     const isChecked = formData.target_batch_ids.includes(b.id);
                     return (
@@ -288,7 +288,7 @@ export const NoticesPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
                   Target Centers (Select multiple or leave empty for all)
                 </label>
-                <div className="max-h-32 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1">
+                <div className="max-h-32 overflow-y-auto border border-[#CBD5E1] rounded-lg p-2 space-y-1">
                   {centers.map((c) => {
                     const isChecked = formData.target_center_ids.includes(c.id);
                     return (
@@ -323,7 +323,7 @@ export const NoticesPage: React.FC = () => {
                   id="notice-active"
                   checked={formData.is_active}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                  className="rounded text-primary-500 focus:ring-primary-500/20 w-4 h-4"
+                  className="rounded text-primary-500 focus:ring-[#2563EB]/20 w-4 h-4"
                 />
                 <label htmlFor="notice-active" className="text-sm text-slate-700 font-medium">
                   Active announcement
@@ -341,7 +341,7 @@ export const NoticesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl transition-colors disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Publishing...' : 'Publish Notice'}
                 </button>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AxiosHeaders } from 'axios';
-import apiClient, { prepareRequestHeaders } from '../api';
+import apiClient, { prepareRequestHeaders, apiService, setupOrgVault, unlockExamResults } from '../api';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -53,5 +53,42 @@ describe('apiClient FormData handling', () => {
     });
 
     expect(capturedData).toBeInstanceOf(FormData);
+  });
+});
+
+describe('Admin vault and result unlock API methods', () => {
+  it('setupOrgVault posts super_password to /organizations/setup-vault/', async () => {
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
+      data: { status: 'vault_initialized', public_key_pem: '---BEGIN PUBLIC KEY---' },
+    } as never);
+
+    const res = await setupOrgVault('vault-secret-123');
+    expect(postSpy).toHaveBeenCalledWith('/organizations/setup-vault/', {
+      super_password: 'vault-secret-123',
+    });
+    expect(res).toEqual({
+      status: 'vault_initialized',
+      public_key_pem: '---BEGIN PUBLIC KEY---',
+    });
+    expect(apiService.setupOrgVault).toBe(setupOrgVault);
+    postSpy.mockRestore();
+  });
+
+  it('unlockExamResults posts super_password to /examinations/:id/unlock-results/', async () => {
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
+      data: { status: 'unlocked', unlocked_count: 12, evaluated_count: 12 },
+    } as never);
+
+    const res = await unlockExamResults('exam-42', 'super-pass-99');
+    expect(postSpy).toHaveBeenCalledWith('/examinations/exam-42/unlock-results/', {
+      super_password: 'super-pass-99',
+    });
+    expect(res).toEqual({
+      status: 'unlocked',
+      unlocked_count: 12,
+      evaluated_count: 12,
+    });
+    expect(apiService.unlockExamResults).toBe(unlockExamResults);
+    postSpy.mockRestore();
   });
 });

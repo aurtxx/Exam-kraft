@@ -144,7 +144,7 @@ export const BatchAnalyticsPage: React.FC = () => {
     return (
       <div role="status" aria-busy="true" className="space-y-8 pb-16 animate-pulse">
         <span className="sr-only">Compiling Cohort Analytics...</span>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div className="space-y-2">
             <div className="h-7 w-64 bg-slate-200 rounded-md" />
             <div className="h-4 w-48 bg-slate-100 rounded-md" />
@@ -156,7 +156,7 @@ export const BatchAnalyticsPage: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {[0, 1, 2, 3, 4].map((idx) => (
-            <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div key={idx} className="bg-white rounded-2xl border border-[#CBD5E1] p-5 space-y-3">
               <div className="h-4 w-28 bg-slate-100 rounded-md" />
               <div className="h-8 w-16 bg-slate-200 rounded-md" />
               <div className="h-3 w-32 bg-slate-100 rounded-md" />
@@ -164,8 +164,8 @@ export const BatchAnalyticsPage: React.FC = () => {
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-6 h-72" />
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 h-72" />
+          <div className="lg:col-span-2 bg-white rounded-3xl border border-[#CBD5E1] p-6 h-72" />
+          <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 h-72" />
         </div>
       </div>
     );
@@ -174,11 +174,11 @@ export const BatchAnalyticsPage: React.FC = () => {
   if (error || !analytics) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
-          <div className="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-[#CBD5E1] p-8 text-center">
+          <div className="w-14 h-14 bg-rose-100 text-[#DC2626] rounded-full flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Analytics Unavailable</h2>
+          <h2 className="text-xl font-bold text-[#0F172A] mb-2">Analytics Unavailable</h2>
           <p className="text-sm text-slate-600 mb-6">{error || 'No evaluation data found for this examination.'}</p>
           <div className="flex gap-3">
             <button
@@ -190,7 +190,7 @@ export const BatchAnalyticsPage: React.FC = () => {
             <button
               onClick={handleReEvaluate}
               disabled={evaluating}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-medium text-sm transition"
             >
               {evaluating ? 'Evaluating...' : 'Evaluate Now'}
             </button>
@@ -203,16 +203,16 @@ export const BatchAnalyticsPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/admin-portal/exams')}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
+            className="p-2 rounded-xl text-slate-500 hover:text-[#0F172A] hover:bg-slate-100 transition"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">Cohort Batch Analytics</h1>
+            <h1 className="text-2xl font-extrabold text-[#0F172A]">Cohort Batch Analytics</h1>
             <p className="text-xs text-slate-500">
               Exam ID: <span className="font-mono text-slate-700">{id}</span> • Evaluated:{' '}
               {summary?.evaluated_at ? new Date(summary.evaluated_at).toLocaleString() : 'Recent'}
@@ -231,7 +231,7 @@ export const BatchAnalyticsPage: React.FC = () => {
           </button>
           <button
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-sm transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold shadow-sm transition"
           >
             <Download className="w-4 h-4" /> Export Leaderboard
           </button>
@@ -241,17 +241,17 @@ export const BatchAnalyticsPage: React.FC = () => {
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Total Candidates */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-[#CBD5E1] p-5 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
             <span>Candidates Tested</span>
             <Users className="w-4 h-4 text-indigo-500" />
           </div>
-          <div className="text-3xl font-extrabold text-slate-900">{totalCandidates}</div>
+          <div className="text-3xl font-extrabold text-[#0F172A]">{totalCandidates}</div>
           <span className="text-xs text-slate-400 mt-1 block">Final submitted attempts</span>
         </div>
 
         {/* Batch Average */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-[#CBD5E1] p-5 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
             <span>Cohort Average</span>
             <TrendingUp className="w-4 h-4 text-emerald-500" />
@@ -261,7 +261,7 @@ export const BatchAnalyticsPage: React.FC = () => {
         </div>
 
         {/* Highest Score */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-[#CBD5E1] p-5 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
             <span>Highest Score</span>
             <Trophy className="w-4 h-4 text-amber-500" />
@@ -271,7 +271,7 @@ export const BatchAnalyticsPage: React.FC = () => {
         </div>
 
         {/* Lowest Score */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-[#CBD5E1] p-5 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
             <span>Lowest Score</span>
             <BarChart2 className="w-4 h-4 text-slate-400" />
@@ -281,7 +281,7 @@ export const BatchAnalyticsPage: React.FC = () => {
         </div>
 
         {/* Passing Rate */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-2xl border border-[#CBD5E1] p-5 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
             <span>Passing Rate</span>
             <CheckCircle2 className="w-4 h-4 text-cyan-500" />
@@ -294,17 +294,17 @@ export const BatchAnalyticsPage: React.FC = () => {
       {/* Score Distribution & Top Performers Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Score Distribution Histogram */}
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+        <div className="lg:col-span-2 bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Score Distribution Histogram</h2>
+              <h2 className="text-lg font-bold text-[#0F172A]">Score Distribution Histogram</h2>
               <p className="text-xs text-slate-500">Frequency of candidate net scores across the cohort</p>
             </div>
             <BarChart2 className="w-5 h-5 text-indigo-500" />
           </div>
 
           {distributionBins.length > 0 ? (
-            <div className="h-48 flex items-end gap-3 pt-6 border-b border-slate-200 pb-2">
+            <div className="h-48 flex items-end gap-3 pt-6 border-b border-[#CBD5E1] pb-2">
               {distributionBins.map((bin, idx) => {
                 const count = Number(bin.candidates);
                 const heightPct = Math.round((count / maxBinCount) * 100);
@@ -325,7 +325,7 @@ export const BatchAnalyticsPage: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="h-48 flex flex-col items-center justify-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/70 text-center px-4">
+            <div className="h-48 flex flex-col items-center justify-center border border-dashed border-[#CBD5E1] rounded-2xl bg-slate-50/70 text-center px-4">
               <BarChart2 className="w-6 h-6 text-slate-400 mb-2" />
               <p className="text-xs font-semibold text-slate-600">No score distribution data yet</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
@@ -336,10 +336,10 @@ export const BatchAnalyticsPage: React.FC = () => {
         </div>
 
         {/* Top Performers Podium */}
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-slate-900">Top Performers</h2>
+              <h2 className="text-lg font-bold text-[#0F172A]">Top Performers</h2>
               <Award className="w-5 h-5 text-amber-500" />
             </div>
 
@@ -348,7 +348,7 @@ export const BatchAnalyticsPage: React.FC = () => {
                 {topPerformers.map((cand, idx) => (
                   <div
                     key={cand.attempt_id}
-                    className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200"
+                    className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-[#CBD5E1]"
                   >
                     <div className="flex items-center gap-3">
                       <span
@@ -356,14 +356,14 @@ export const BatchAnalyticsPage: React.FC = () => {
                           idx === 0
                             ? 'bg-amber-400 text-white'
                             : idx === 1
-                            ? 'bg-slate-300 text-slate-800'
+                            ? 'bg-slate-300 text-[#0F172A]'
                             : 'bg-amber-700/60 text-white'
                         }`}
                       >
                         #{cand.rank}
                       </span>
                       <div>
-                        <h4 className="font-bold text-slate-900 text-xs">
+                        <h4 className="font-bold text-[#0F172A] text-xs">
                           {cand.candidate_name || cand.student || cand.username}
                         </h4>
                         <span className="text-[10px] text-slate-400 font-mono">@{cand.username}</span>
@@ -379,7 +379,7 @@ export const BatchAnalyticsPage: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <div className="py-10 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/70 px-4">
+              <div className="py-10 text-center border border-dashed border-[#CBD5E1] rounded-2xl bg-slate-50/70 px-4">
                 <Trophy className="w-6 h-6 text-slate-400 mx-auto mb-2" />
                 <p className="text-xs font-semibold text-slate-600">No ranked attempts yet</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
@@ -396,10 +396,10 @@ export const BatchAnalyticsPage: React.FC = () => {
       </div>
 
       {/* Cohort Leaderboard Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-3xl border border-[#CBD5E1] shadow-sm overflow-hidden">
+        <div className="p-6 border-b border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Cohort Leaderboard</h2>
+            <h2 className="text-xl font-bold text-[#0F172A]">Cohort Leaderboard</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Deterministic rankings with section breakdown, penalties, and percentile scores
             </p>
@@ -412,14 +412,14 @@ export const BatchAnalyticsPage: React.FC = () => {
               placeholder="Search candidate name or username..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+              className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+            <thead className="bg-slate-50 border-b border-[#CBD5E1] text-slate-500 font-semibold uppercase tracking-wider">
               <tr>
                 <th className="py-3.5 px-6">Rank</th>
                 <th className="py-3.5 px-6">Candidate</th>
@@ -434,7 +434,7 @@ export const BatchAnalyticsPage: React.FC = () => {
               {filteredRankings.length > 0 ? (
                 filteredRankings.map((cand) => (
                   <tr key={cand.attempt_id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-4 px-6 font-bold text-slate-900">
+                    <td className="py-4 px-6 font-bold text-[#0F172A]">
                       <span
                         className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
                           cand.rank === 1
@@ -450,25 +450,25 @@ export const BatchAnalyticsPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-4 px-6">
-                      <div className="font-bold text-slate-900">
+                      <div className="font-bold text-[#0F172A]">
                         {cand.candidate_name || cand.student || cand.username}
                       </div>
                       <div className="text-[11px] text-slate-400 font-mono">@{cand.username}</div>
                     </td>
                     <td className="py-4 px-6">
-                      <span className="font-extrabold text-sm text-slate-900">{cand.total_score}</span>
+                      <span className="font-extrabold text-sm text-[#0F172A]">{cand.total_score}</span>
                       <span className="text-slate-400 font-normal"> / {cand.maximum_score}</span>
                     </td>
                     <td className="py-4 px-6">
                       {cand.penalty > 0 ? (
-                        <span className="text-rose-600 font-semibold">-{cand.penalty} pts</span>
+                        <span className="text-[#DC2626] font-semibold">-{cand.penalty} pts</span>
                       ) : (
                         <span className="text-slate-400">0 pts</span>
                       )}
                     </td>
                     <td className="py-4 px-6">
                       <span className="text-emerald-600 font-semibold">{cand.total_correct}</span> /{' '}
-                      <span className="text-rose-600 font-semibold">{cand.total_incorrect}</span>
+                      <span className="text-[#DC2626] font-semibold">{cand.total_incorrect}</span>
                     </td>
                     <td className="py-4 px-6">
                       <span className="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">

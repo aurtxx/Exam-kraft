@@ -293,6 +293,26 @@ export const apiService = {
   async deleteNotice(id: string): Promise<void> {
     await apiClient.delete(`/notices/${id}/`);
   },
+  setupOrgVault: async (
+    superPassword: string
+  ): Promise<{ status: string; public_key_pem?: string }> => {
+    const res = await apiClient.post('/organizations/setup-vault/', {
+      super_password: superPassword,
+    });
+    return res.data;
+  },
+  unlockExamResults: async (
+    examId: string,
+    superPassword: string
+  ): Promise<{ status: string; unlocked_count: number; evaluated_count: number }> => {
+    const res = await apiClient.post(`/examinations/${examId}/unlock-results/`, {
+      super_password: superPassword,
+    });
+    return res.data;
+  },
 };
+
+export const setupOrgVault = apiService.setupOrgVault;
+export const unlockExamResults = apiService.unlockExamResults;
 
 export default apiClient;

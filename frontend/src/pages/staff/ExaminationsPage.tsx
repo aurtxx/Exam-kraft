@@ -14,6 +14,7 @@ import {
   Send,
   AlertCircle,
   BarChart2,
+  LockOpen,
 } from 'lucide-react';
 
 export const ExaminationsPage: React.FC = () => {
@@ -64,6 +65,18 @@ export const ExaminationsPage: React.FC = () => {
     questions: [],
   });
   const [loadingPreview, setLoadingPreview] = useState<boolean>(false);
+
+  // Unlock Results Modal State
+  const [unlockModalOpen, setUnlockModalOpen] = useState<boolean>(false);
+  const [unlockingExam, setUnlockingExam] = useState<Examination | null>(null);
+  const [unlockPassword, setUnlockPassword] = useState<string>('');
+  const [isUnlocking, setIsUnlocking] = useState<boolean>(false);
+  const [unlockError, setUnlockError] = useState<string>('');
+  const [unlockSuccess, setUnlockSuccess] = useState<{
+    status: string;
+    unlocked_count: number;
+    evaluated_count: number;
+  } | null>(null);
 
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
@@ -217,6 +230,42 @@ export const ExaminationsPage: React.FC = () => {
     }
   };
 
+  const openUnlockModal = (exam: Examination) => {
+    setUnlockingExam(exam);
+    setUnlockPassword('');
+    setUnlockError('');
+    setUnlockSuccess(null);
+    setUnlockModalOpen(true);
+  };
+
+  const handleUnlockResults = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unlockingExam) return;
+    if (!unlockPassword.trim()) {
+      setUnlockError('Super password is required to unlock results.');
+      return;
+    }
+    try {
+      setIsUnlocking(true);
+      setUnlockError('');
+      const res = await apiService.unlockExamResults(unlockingExam.id, unlockPassword);
+      setUnlockSuccess(res);
+      setUnlockPassword('');
+      fetchExams();
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const serverMsg = err?.response?.data?.detail || err?.response?.data?.message;
+      if (status === 403) {
+        setUnlockError(serverMsg || 'Invalid super password. Access denied (403).');
+      } else {
+        setUnlockError(serverMsg || 'Failed to unlock examination results.');
+      }
+      // Keep modal open on error so user can correct password
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
+
   const filteredExams = exams.filter((ex) => {
     const q = search.toLowerCase();
     const matchesSearch = ex.name.toLowerCase().includes(q) || (ex.code && ex.code.toLowerCase().includes(q));
@@ -229,14 +278,14 @@ export const ExaminationsPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Online Examinations</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold text-[#0F172A]">Online Examinations</h1>
+          <p className="text-sm text-slate-600 mt-1">
             Configure examination schedules, anti-cheat proctoring, candidate allocations, and test publication.
           </p>
         </div>
         <button
           onClick={openNewExamModal}
-          className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-lg font-semibold text-sm transition-colors"
         >
           <Plus size={18} />
           <span>New Examination</span>
@@ -244,7 +293,7 @@ export const ExaminationsPage: React.FC = () => {
       </div>
 
       {/* Filter Row */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-[#CBD5E1]">
         <div className="flex items-center gap-3 flex-1 min-w-[280px]">
           <div className="relative flex-1">
             <Search size={18} className="absolute left-3 top-2.5 text-slate-400" />
@@ -345,7 +394,7 @@ export const ExaminationsPage: React.FC = () => {
             return (
               <div
                 key={exam.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between min-w-0 overflow-hidden"
+                className="bg-white rounded-xl border border-[#CBD5E1] hover:border-[#2563EB] transition-colors p-5 flex flex-col justify-between min-w-0 overflow-hidden"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -437,15 +486,26 @@ export const ExaminationsPage: React.FC = () => {
                     {isDraft ? (
                       <button
                         onClick={() => openPublishDialog(exam)}
-                        className="flex items-center gap-1 text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 py-1.5 px-3 rounded-lg transition-colors shadow-xs"
+                        className="flex items-center gap-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 py-1.5 px-3 rounded-lg transition-colors"
                       >
                         <Send size={13} />
                         <span>Publish</span>
                       </button>
                     ) : (
-                      <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 size={14} /> Published
-                      </span>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openUnlockModal(exam)}
+                          className="flex items-center gap-1 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] py-1.5 px-2.5 rounded-lg transition-colors"
+                          title="Decrypt and evaluate candidate answer sheets"
+                        >
+                          <LockOpen size={13} />
+                          <span>Unlock Results</span>
+                        </button>
+                        <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                          <CheckCircle2 size={14} /> Published
+                        </span>
+                      </>
                     )}
                   </div>
                 </div>
@@ -895,8 +955,130 @@ export const ExaminationsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Unlock Results Modal */}
+      {unlockModalOpen && unlockingExam && (
+        <UnlockResultsModal
+          exam={unlockingExam}
+          superPassword={unlockPassword}
+          onPasswordChange={setUnlockPassword}
+          onSubmit={handleUnlockResults}
+          onClose={() => setUnlockModalOpen(false)}
+          isSubmitting={isUnlocking}
+          error={unlockError}
+          success={unlockSuccess}
+        />
+      )}
     </div>
   );
 };
+
+export interface UnlockResultsModalProps {
+  exam: Pick<Examination, 'id' | 'name' | 'code'>;
+  superPassword: string;
+  onPasswordChange: (val: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  onClose: () => void;
+  isSubmitting: boolean;
+  error: string;
+  success: { status: string; unlocked_count: number; evaluated_count: number } | null;
+}
+
+export const UnlockResultsModal: React.FC<UnlockResultsModalProps> = ({
+  exam,
+  superPassword,
+  onPasswordChange,
+  onSubmit,
+  onClose,
+  isSubmitting,
+  error,
+  success,
+}) => (
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="unlock-results-title"
+    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+  >
+    <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-xl w-full max-w-md overflow-hidden">
+      <div className="px-6 py-4 border-b border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <LockOpen size={18} className="text-[#2563EB]" />
+          <h2 id="unlock-results-title" className="text-base font-bold text-[#0F172A]">
+            Unlock Examination Results
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close unlock results modal"
+          className="text-slate-400 hover:text-[#0F172A] text-lg font-bold"
+        >
+          ×
+        </button>
+      </div>
+
+      <form onSubmit={onSubmit} className="p-6 space-y-4">
+        <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3">
+          <p className="text-sm font-bold text-[#0F172A]">{exam.name}</p>
+          {exam.code && <p className="text-xs font-mono text-slate-500 mt-0.5">{exam.code}</p>}
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-[#DC2626] bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#DC2626]"
+          >
+            <AlertCircle size={15} className="shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {success ? (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800 space-y-1">
+            <p className="font-bold">Results Unlocked Successfully</p>
+            <p className="font-mono">
+              Unlocked: {success.unlocked_count} · Evaluated: {success.evaluated_count}
+            </p>
+          </div>
+        ) : (
+          <div>
+            <label htmlFor="unlock-super-password" className="block text-xs font-bold text-[#0F172A] mb-1.5">
+              Organization Super Password
+            </label>
+            <input
+              id="unlock-super-password"
+              type="password"
+              value={superPassword}
+              onChange={(e) => onPasswordChange(e.target.value)}
+              placeholder="Enter Super Password..."
+              autoFocus
+              className="w-full px-3.5 py-2 rounded-lg border border-[#CBD5E1] text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+            />
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2.5 pt-2 border-t border-[#CBD5E1]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+          >
+            {success ? 'Close' : 'Cancel'}
+          </button>
+          {!success && (
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold disabled:opacity-50"
+            >
+              {isSubmitting ? 'Unlocking...' : 'Unlock Results'}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  </div>
+);
 
 export default ExaminationsPage;

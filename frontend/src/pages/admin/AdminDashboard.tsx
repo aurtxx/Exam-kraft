@@ -15,9 +15,10 @@ import {
   Server,
   RefreshCw,
   Trash2,
+  FileText,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import apiClient from '../../services/api';
+import apiClient, { apiService } from '../../services/api';
 
 interface SystemStatus {
   db_engine: string;
@@ -100,6 +101,12 @@ export const AdminDashboard: React.FC = () => {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [flushing, setFlushing] = useState<boolean>(false);
   const [flushMessage, setFlushMessage] = useState<string | null>(null);
+  const [kpis, setKpis] = useState<{
+    activeExams: number | null;
+    students: number | null;
+    papers: number | null;
+    centers: number | null;
+  }>({ activeExams: null, students: null, papers: null, centers: null });
 
   const fetchSystemStatus = useCallback(async () => {
     setStatusLoading(true);
@@ -116,7 +123,29 @@ export const AdminDashboard: React.FC = () => {
 
   useEffect(() => {
     fetchSystemStatus();
-  }, [fetchSystemStatus]);
+    let cancelled = false;
+    Promise.allSettled([
+      apiService.getExaminations(),
+      apiService.getStudents({ page_size: 1 }),
+      apiService.getQuestionBanks(),
+      apiService.getCenters(),
+    ]).then(([examsRes, studentsRes, papersRes, centersRes]) => {
+      if (cancelled) return;
+      const activeExams =
+        examsRes.status === 'fulfilled'
+          ? examsRes.value.filter((e) => e.status === 'PUBLISHED' || e.status === 'SCHEDULED').length
+          : null;
+      setKpis({
+        activeExams,
+        students: studentsRes.status === 'fulfilled' ? studentsRes.value.count : null,
+        papers: papersRes.status === 'fulfilled' ? papersRes.value.length : null,
+        centers: centersRes.status === 'fulfilled' ? centersRes.value.length : null,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchSystemStatus, organization?.id]);
 
   const handleFlushCache = async () => {
     setFlushing(true);
@@ -135,66 +164,87 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-6 border border-[#CBD5E1] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-navy-900/10 text-navy-900 mb-2">
+          <span className="inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] mb-2">
             Admin Portal · {user?.role}
           </span>
-          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl md:text-2xl font-bold text-[#0F172A] tracking-tight">
             Welcome back, {user?.profile?.full_name || user?.username}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Active Institution:{' '}
-            <span className="font-semibold text-primary-600">{organization?.name || '—'}</span>
+            <span className="font-semibold text-[#2563EB]">{organization?.name || '—'}</span>
             {organization?.slug && (
-              <span className="text-xs text-slate-400 ml-2">({organization.slug})</span>
+              <span className="text-xs font-mono text-slate-500 ml-2">({organization.slug})</span>
             )}
           </p>
         </div>
 
         <Link
           to="/admin-portal/exams"
-          className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition-all shadow-sm"
+          className="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors"
         >
           <CheckCircle size={16} />
           <span>Manage Examinations</span>
         </Link>
       </div>
 
-      {/* Quick Links Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {ADMIN_QUICK_LINKS.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-primary-300 transition-all group flex flex-col justify-between"
-          >
-            <div>
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${item.colorClass}`}>
-                {item.icon}
-              </div>
-              <h2 className="font-bold text-slate-900 flex items-center justify-between text-sm">
-                <span>{item.title}</span>
-                <ArrowRight size={15} className="text-slate-400 group-hover:text-primary-600 transition-colors" />
-              </h2>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">{item.description}</p>
-            </div>
-          </Link>
-        ))}
+      {/* Direction B 4-Card KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Admin KPI Summary">
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-blue-50 text-[#2563EB] border border-blue-200 flex items-center justify-center">
+            <CheckCircle size={22} />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Exams</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{kpis.activeExams ?? '—'}</p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center">
+            <Users size={22} />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Enrolled Students</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{kpis.students ?? '—'}</p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center">
+            <FileText size={22} />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Question Papers</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{kpis.papers ?? '—'}</p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-5 border border-[#CBD5E1] flex items-center gap-4">
+          <div className="w-11 h-11 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center">
+            <Building2 size={22} />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Exam Centers</p>
+            <p className="text-2xl font-bold font-mono text-[#0F172A] mt-0.5">{kpis.centers ?? '—'}</p>
+          </div>
+        </div>
       </div>
 
-      {/* System & Cache Health */}
+      {/* System & Cache Health Bar */}
       <section
         aria-label="System and Cache Health"
-        className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm"
+        className="bg-white rounded-xl p-5 border border-[#CBD5E1]"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center">
               <Activity size={18} />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-base">System &amp; Cache Health</h3>
+              <h3 className="font-bold text-[#0F172A] text-base">System &amp; Cache Health</h3>
               <p className="text-xs text-slate-500">
                 Database connectivity, cache backend, and Redis diagnostics
               </p>
@@ -206,7 +256,7 @@ export const AdminDashboard: React.FC = () => {
               type="button"
               onClick={fetchSystemStatus}
               disabled={statusLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-50 transition-colors"
             >
               <RefreshCw size={14} className={statusLoading ? 'animate-spin' : ''} />
               <span>Refresh</span>
@@ -215,7 +265,7 @@ export const AdminDashboard: React.FC = () => {
               type="button"
               onClick={handleFlushCache}
               disabled={flushing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-[#DC2626] hover:bg-red-100 border border-red-200 disabled:opacity-50 transition-colors"
             >
               <Trash2 size={14} />
               <span>{flushing ? 'Flushing...' : 'Flush Cache'}</span>
@@ -224,13 +274,13 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {flushMessage && (
-          <div className="mb-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+          <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
             {flushMessage}
           </div>
         )}
 
         {statusError && (
-          <div className="mb-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-[#DC2626] text-xs font-medium">
             {statusError}
           </div>
         )}
@@ -239,17 +289,17 @@ export const AdminDashboard: React.FC = () => {
           <p className="text-sm text-slate-500">Checking database and cache status...</p>
         ) : systemStatus ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+            <div className="rounded-lg border border-[#CBD5E1] p-4 bg-[#F8FAFC]">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
                   <Database size={14} />
                   <span>Database</span>
                 </span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                  className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                     systemStatus.db_ok
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-rose-100 text-rose-700'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-red-100 text-[#DC2626]'
                   }`}
                 >
                   {systemStatus.db_ok ? 'Connected' : 'Disconnected'}
@@ -260,17 +310,17 @@ export const AdminDashboard: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+            <div className="rounded-lg border border-[#CBD5E1] p-4 bg-[#F8FAFC]">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
                   <Server size={14} />
                   <span>Cache &amp; Redis</span>
                 </span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                  className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                     systemStatus.redis_ok
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-amber-100 text-amber-700'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
                   }`}
                 >
                   {systemStatus.redis_ok ? 'Redis Connected' : 'Redis Offline / Fallback'}
@@ -283,6 +333,28 @@ export const AdminDashboard: React.FC = () => {
           </div>
         ) : null}
       </section>
+
+      {/* 2x4 Quick Links Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {ADMIN_QUICK_LINKS.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className="bg-white rounded-xl p-5 border border-[#CBD5E1] hover:border-[#2563EB] transition-colors group flex flex-col justify-between"
+          >
+            <div>
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${item.colorClass}`}>
+                {item.icon}
+              </div>
+              <h2 className="font-bold text-[#0F172A] flex items-center justify-between text-sm">
+                <span>{item.title}</span>
+                <ArrowRight size={15} className="text-slate-400 group-hover:text-[#2563EB] transition-colors" />
+              </h2>
+              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{item.description}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 };

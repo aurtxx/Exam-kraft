@@ -120,12 +120,12 @@ export const CentersPage: React.FC = () => {
       {/* Top Banner Stats */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Examination Centres</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Examination Centres</h1>
           <p className="text-sm text-slate-500 mt-1">Manage test venues, regional computer labs, and terminal seating capacities.</p>
         </div>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
         >
           <Plus size={18} />
           <span>Add Centre</span>
@@ -134,33 +134,33 @@ export const CentersPage: React.FC = () => {
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-[#CBD5E1] shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
             <Building2 size={24} />
           </div>
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase">Total Centres</p>
-            <p className="text-xl font-bold text-slate-800">{centers.length}</p>
+            <p className="text-xl font-bold text-[#0F172A]">{centers.length}</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-[#CBD5E1] shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <Users size={24} />
           </div>
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase">Active Seat Capacity</p>
-            <p className="text-xl font-bold text-slate-800">{totalCapacity} Seats</p>
+            <p className="text-xl font-bold text-[#0F172A]">{totalCapacity} Seats</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+        <div className="bg-white p-4 rounded-xl border border-[#CBD5E1] shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
             <CheckCircle2 size={24} />
           </div>
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase">Operational Status</p>
-            <p className="text-xl font-bold text-slate-800">
+            <p className="text-xl font-bold text-[#0F172A]">
               {centers.filter((c) => c.is_active).length} / {centers.length} Active
             </p>
           </div>
@@ -168,7 +168,7 @@ export const CentersPage: React.FC = () => {
       </div>
 
       {/* Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+      <div className="bg-white p-4 rounded-xl border border-[#CBD5E1] shadow-sm flex items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
           <Search size={18} className="absolute left-3 top-2.5 text-slate-400" />
           <input
@@ -176,7 +176,7 @@ export const CentersPage: React.FC = () => {
             placeholder="Search centres by venue name, code, or address..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+            className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
           />
         </div>
         <div className="text-sm text-slate-500">
@@ -186,11 +186,11 @@ export const CentersPage: React.FC = () => {
 
       {/* Grid of Center Cards */}
       {loading ? (
-        <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200">
+        <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-[#CBD5E1]">
           Loading examination centres...
         </div>
       ) : filteredCenters.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200">
+        <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-[#CBD5E1]">
           No examination centres found. Click "Add Centre" to create one.
         </div>
       ) : (
@@ -198,12 +198,12 @@ export const CentersPage: React.FC = () => {
           {filteredCenters.map((center) => (
             <div
               key={center.id}
-              className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between"
+              className="bg-white rounded-2xl border border-[#CBD5E1] shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-bold text-base text-slate-800">{center.name}</h3>
+                    <h3 className="font-bold text-base text-[#0F172A]">{center.name}</h3>
                     <span className="inline-block font-mono text-xs text-primary-600 bg-primary-50 px-2 py-0.5 rounded mt-1 font-semibold">
                       {center.code}
                     </span>
@@ -225,7 +225,7 @@ export const CentersPage: React.FC = () => {
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                   <span className="text-xs text-slate-500">Terminal Capacity</span>
-                  <span className="text-sm font-bold text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-lg">
+                  <span className="text-sm font-bold text-[#0F172A] bg-slate-100 px-2.5 py-0.5 rounded-lg">
                     {center.capacity} Seats
                   </span>
                 </div>
@@ -256,8 +256,8 @@ export const CentersPage: React.FC = () => {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-800">
+            <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#0F172A]">
                 {editingCenter ? 'Edit Examination Centre' : 'Create Examination Centre'}
               </h2>
               <button
@@ -286,7 +286,7 @@ export const CentersPage: React.FC = () => {
                   placeholder="e.g. North Campus CBT Lab"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -300,7 +300,7 @@ export const CentersPage: React.FC = () => {
                   placeholder="e.g. NC01"
                   value={formData.code}
                   onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -315,7 +315,7 @@ export const CentersPage: React.FC = () => {
                   placeholder="150"
                   value={formData.capacity}
                   onChange={(e) => setFormData({ ...formData, capacity: parseInt(e.target.value) || 0 })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -328,7 +328,7 @@ export const CentersPage: React.FC = () => {
                   placeholder="Street address, building floor, city, postal code..."
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                 />
               </div>
 
@@ -338,7 +338,7 @@ export const CentersPage: React.FC = () => {
                   id="center-active"
                   checked={formData.is_active}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                  className="rounded text-primary-500 focus:ring-primary-500/20 w-4 h-4"
+                  className="rounded text-primary-500 focus:ring-[#2563EB]/20 w-4 h-4"
                 />
                 <label htmlFor="center-active" className="text-sm text-slate-700 font-medium">
                   Active examination venue
@@ -356,7 +356,7 @@ export const CentersPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl transition-colors disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving...' : editingCenter ? 'Save Changes' : 'Create Centre'}
                 </button>
