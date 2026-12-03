@@ -1,3 +1,4 @@
+import json
 from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -25,7 +26,48 @@ def decimal_value(value):
     return number if number.is_finite() else None
 
 
-def grade_question(question, options, value, positive, negative, partial):
+def _parse_override_value(raw_override):
+    """Parse an override answer key, decoding JSON objects/arrays when present."""
+    if raw_override is None:
+        return None
+    if isinstance(raw_override, str):
+        stripped = raw_override.strip()
+        if stripped.startswith(('{', '[')):
+            try:
+                return json.loads(stripped)
+            except ValueError:
+                return stripped
+        return stripped
+    return raw_override
+
+
+def _override_scalar(parsed):
+    """Extract a scalar string key from a parsed override value."""
+    if isinstance(parsed, dict):
+        for key in ('correct', 'key', 'answer', 'value'):
+            if key in parsed:
+                parsed = parsed[key]
+                break
+    if isinstance(parsed, list):
+        return str(parsed[0]).strip() if parsed else ''
+    return str(parsed).strip()
+
+
+def _override_mcq_set(parsed):
+    """Extract a set of uppercase option keys from a parsed override value."""
+    if isinstance(parsed, dict):
+        for key in ('correct', 'answers', 'key'):
+            if key in parsed:
+                parsed = parsed[key]
+                break
+        else:
+            parsed = []
+    if isinstance(parsed, list):
+        return {str(item).strip().upper() for item in parsed if str(item).strip()}
+    return {k.strip().upper() for k in str(parsed).replace(',', '+').split('+') if k.strip()}
+
+
+def grade_question(question, options, value, positive, negative, partial, override_key=None):
     """
     Grade candidate response against question key and marking scheme.
     Rules:
@@ -42,8 +84,11 @@ def grade_question(question, options, value, positive, negative, partial):
     if kind in (QuestionType.SUBJECTIVE, QuestionType.CODING):
         return Outcome.PENDING, ZERO, []
 
+    parsed_override = _parse_override_value(override_key)
+
     if kind in (QuestionType.NUMERICAL, QuestionType.SINGLE_DIGIT):
-        expected = decimal_value(question.key)
+        raw_expected = _override_scalar(parsed_override) if parsed_override is not None else question.key
+        expected = decimal_value(raw_expected)
         has_min = question.numerical_min is not None
         has_max = question.numerical_max is not None
         lower = decimal_value(question.numerical_min) if has_min else expected
@@ -65,7 +110,7 @@ def grade_question(question, options, value, positive, negative, partial):
         return Outcome.INCORRECT, -negative, answer
 
     if kind == QuestionType.ONE_WORD:
-        key_str = (question.key or '').strip()
+        key_str = _override_scalar(parsed_override) if parsed_override is not None else (question.key or '').strip()
         answer = [key_str] if key_str else []
         if not answer:
             return Outcome.PENDING, ZERO, answer
@@ -76,10 +121,13 @@ def grade_question(question, options, value, positive, negative, partial):
         return Outcome.INCORRECT, -negative, answer
 
     configured_options = list(question.options.all())
-    correct = {option.option_key.strip().upper() for option in configured_options if option.is_correct}
-    if not correct:
-        key_raw = question.key or ''
-        correct = {k.strip().upper() for k in key_raw.replace(',', '+').split('+') if k.strip()}
+    if parsed_override is not None:
+        correct = _override_mcq_set(parsed_override)
+    else:
+        correct = {option.option_key.strip().upper() for option in configured_options if option.is_correct}
+        if not correct:
+            key_raw = question.key or ''
+            correct = {k.strip().upper() for k in key_raw.replace(',', '+').split('+') if k.strip()}
     answer = sorted(correct)
     if not correct:
         return Outcome.PENDING, ZERO, answer
@@ -125,7 +173,7 @@ def examination_sections(exam):
     return [(title, order, questions) for order, (title, questions) in enumerate(groups.items(), start=1)]
 
 
-def evaluate_attempt(attempt, sections):
+def evaluate_attempt(attempt, sections, override_keys=None):
     result, _ = Result.objects.get_or_create(
         attempt=attempt,
         defaults={'total_score': ZERO, 'maximum_score': ZERO, 'penalty': ZERO},
@@ -152,7 +200,10 @@ def evaluate_attempt(attempt, sections):
             raw_options = response.selected_options if response else []
             options = [str(opt) for opt in raw_options] if isinstance(raw_options, list) else []
             value = (response.numerical_value or '').strip() if response else ''
-            outcome, marks, answer = grade_question(question, options, value, positive, abs(negative), partial)
+            override_key = override_keys.get(str(question.pk)) if override_keys else None
+            outcome, marks, answer = grade_question(
+                question, options, value, positive, abs(negative), partial, override_key=override_key,
+            )
 
             section.maximum_score += positive
             section.score += marks
@@ -247,9 +298,10 @@ def cohort_results(exam):
 
 
 @transaction.atomic
-def evaluate_examination(exam_id):
+def evaluate_examination(exam_id, override_keys: dict[str, str] | None = None):
     """Grade final attempts and refresh cohort ranks under the examination row lock."""
-    exam = Examination.all_objects.select_for_update().get(pk=exam_id)
+    target_id = exam_id.pk if isinstance(exam_id, Examination) else exam_id
+    exam = Examination.all_objects.select_for_update().get(pk=target_id)
     sections = examination_sections(exam)
     attempts = ExaminationAttempt.objects.filter(
         examination=exam,
@@ -258,7 +310,7 @@ def evaluate_examination(exam_id):
     ).select_related('examination', 'user__profile').prefetch_related('responses')
 
     for attempt in attempts:
-        evaluate_attempt(attempt, sections)
+        evaluate_attempt(attempt, sections, override_keys=override_keys)
 
     results = list(cohort_results(exam).select_related(
         'attempt__user__profile', 'scorecard',

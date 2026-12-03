@@ -31,6 +31,7 @@ from apps.accounts.permissions import (
     IsOrgAdminOrReadOnly,
     require_tenant,
 )
+from apps.analytics.services import evaluate_examination
 from apps.question_bank.crypto import (
     InvalidSuperPasswordError,
     decrypt_answer_key_with_admin,
@@ -427,7 +428,10 @@ class UnlockResultsView(APIView):
                         'message': 'Failed to decrypt one or more answer keys.',
                     }, status=status.HTTP_403_FORBIDDEN)
 
+        evaluated_count = evaluate_examination(exam.pk, override_keys=unlocked_keys)
+
         return Response({
             'status': 'ok',
             'unlocked_count': len(unlocked_keys),
+            'evaluated_count': evaluated_count,
         }, status=status.HTTP_200_OK)

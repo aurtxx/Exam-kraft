@@ -128,6 +128,41 @@ def _post_multipart_urllib(url: str, token: str, zip_path: Path, reason: str) ->
         return exc.code
 
 
+def fetch_admin_public_key(server_url: str, token: str) -> str:
+    """Fetch the organization's RSA public key PEM from `/api/v1/question-banks/admin-public-key/`."""
+    url = f"{server_url.rstrip('/')}/api/v1/question-banks/admin-public-key/"
+    headers = {"Authorization": f"Bearer {token}"}
+
+    if requests is not None:
+        resp = requests.get(url, headers=headers, timeout=30)
+        status_code = resp.status_code
+        if status_code != 200:
+            raise RuntimeError(
+                f"Organization answer-key vault is not configured or unreachable (HTTP {status_code})."
+            )
+        payload = resp.json()
+    else:
+        req = urllib.request.Request(url, method="GET", headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                status_code = resp.status
+                raw_body = resp.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(
+                f"Organization answer-key vault is not configured or unreachable (HTTP {exc.code})."
+            ) from exc
+        if status_code != 200:
+            raise RuntimeError(
+                f"Organization answer-key vault is not configured or unreachable (HTTP {status_code})."
+            )
+        payload = json.loads(raw_body)
+
+    pem = (payload or {}).get("admin_public_key_pem")
+    if not pem or not str(pem).strip():
+        raise RuntimeError("Server response did not include admin_public_key_pem.")
+    return str(pem)
+
+
 class CaptureSession:
     """Manages local region captures, mandatory gate validation, ZIP packaging, and tmp wipe."""
 
@@ -182,12 +217,16 @@ class CaptureSession:
         answer_key: str,
         teacher_identity_hash: str,
         admin_public_key_pem: bytes | str | None = None,
+        require_encryption: bool = True,
     ) -> dict:
-        """Validate gate and record a question entry; encrypts answer key when public key is provided."""
+        """Validate gate and record a question entry; requires admin public key to encrypt answer key."""
         if not self.validate_question_gate(question_type, answer_key):
             raise ValueError(
                 "Both Question Type and Answer Key are required before saving or advancing."
             )
+
+        if require_encryption and not admin_public_key_pem:
+            raise ValueError("Admin public key is required to encrypt answer keys")
 
         q_type = str(question_type).strip()
         clean_key = str(answer_key).strip()
@@ -294,6 +333,18 @@ def launch_floating_helper(
     state: dict = {"pending_paths": None}
 
     root = tk.Tk()
+    if not admin_public_key_pem:
+        try:
+            admin_public_key_pem = fetch_admin_public_key(server_url, token)
+        except Exception as exc:
+            messagebox.showerror(
+                "Vault Not Configured",
+                f"Cannot start capture helper without admin public key:\n{exc}",
+                parent=root,
+            )
+            root.destroy()
+            raise RuntimeError(f"Failed to fetch admin public key: {exc}") from exc
+
     root.title("Exam-Kraft Capture Helper")
     root.attributes("-topmost", True)
     root.geometry("340x290+40+40")

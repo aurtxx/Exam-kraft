@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 from PIL import Image
 
-from scripts.teacher_capture_helper import CaptureSession
+from scripts.teacher_capture_helper import CaptureSession, fetch_admin_public_key
 
 
 def _make_dummy_image(size=(800, 600), color="navy") -> Image.Image:
@@ -131,6 +131,15 @@ def test_upload_and_wipe_only_wipes_on_success(tmp_path, monkeypatch):
 
 
 def test_add_entry_invalidates_stale_zip_and_wipe_resets_session(tmp_path):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_pem = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+
     capture_dir = tmp_path / "capture_tmp"
     session = CaptureSession(tmp_dir=capture_dir)
 
@@ -141,6 +150,7 @@ def test_add_entry_invalidates_stale_zip_and_wipe_resets_session(tmp_path):
         question_type="MCQ_SINGLE",
         answer_key="A",
         teacher_identity_hash="teacher-hash-1",
+        admin_public_key_pem=public_pem,
     )
     zip1 = session.build_zip_package()
     assert session.zip_path == zip1
@@ -153,6 +163,7 @@ def test_add_entry_invalidates_stale_zip_and_wipe_resets_session(tmp_path):
         question_type="NUMERICAL",
         answer_key="42",
         teacher_identity_hash="teacher-hash-1",
+        admin_public_key_pem=public_pem,
     )
     assert session.zip_path is None
 
@@ -160,8 +171,50 @@ def test_add_entry_invalidates_stale_zip_and_wipe_resets_session(tmp_path):
     with zipfile.ZipFile(zip2, "r") as zf:
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
         assert len(manifest["questions"]) == 2
+        assert all("answer_key" not in q for q in manifest["questions"])
 
     session.wipe_tmp()
     assert not capture_dir.exists()
     assert session.entries == []
     assert session.zip_path is None
+
+
+def test_add_question_entry_requires_admin_public_key(tmp_path):
+    session = CaptureSession(tmp_dir=tmp_path / "capture_tmp")
+    raw_path, webp_path = session.save_region_capture(_make_dummy_image(), index=1)
+
+    with pytest.raises(ValueError, match="Admin public key is required"):
+        session.add_question_entry(
+            raw_path=raw_path,
+            webp_path=webp_path,
+            question_type="MCQ_SINGLE",
+            answer_key="A",
+            teacher_identity_hash="teacher-hash-1",
+            admin_public_key_pem=None,
+        )
+
+
+def test_fetch_admin_public_key_success_and_vault_not_configured(monkeypatch):
+    from scripts import teacher_capture_helper
+
+    mock_get_ok = MagicMock(
+        return_value=SimpleNamespace(
+            status_code=200,
+            json=lambda: {"status": "SUCCESS", "admin_public_key_pem": "-----BEGIN PUBLIC KEY-----\nABC\n-----END PUBLIC KEY-----"},
+        )
+    )
+    monkeypatch.setattr(teacher_capture_helper, "requests", SimpleNamespace(get=mock_get_ok))
+
+    pem = fetch_admin_public_key("http://localhost:8000/", "teacher-jwt")
+    assert "BEGIN PUBLIC KEY" in pem
+    mock_get_ok.assert_called_once_with(
+        "http://localhost:8000/api/v1/question-banks/admin-public-key/",
+        headers={"Authorization": "Bearer teacher-jwt"},
+        timeout=30,
+    )
+
+    mock_get_404 = MagicMock(return_value=SimpleNamespace(status_code=404, json=lambda: {"code": "VAULT_NOT_INITIALIZED"}))
+    monkeypatch.setattr(teacher_capture_helper, "requests", SimpleNamespace(get=mock_get_404))
+
+    with pytest.raises(RuntimeError, match="HTTP 404"):
+        fetch_admin_public_key("http://localhost:8000", "teacher-jwt")

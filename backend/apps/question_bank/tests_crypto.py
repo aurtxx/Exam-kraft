@@ -231,3 +231,130 @@ def test_setup_vault_public_key_and_encrypted_question_flow():
     q_obj = Question.objects.get(id=q_id)
     assert q_obj.key == ""
     assert q_obj.encrypted_answer_payload == vault_payload
+
+
+@pytest.mark.django_db
+def test_unlock_results_evaluates_encrypted_only_questions():
+    from datetime import timedelta
+    from decimal import Decimal
+    from django.utils import timezone
+
+    from apps.analytics.models import QuestionResponseReview, Result
+    from apps.engine.models import AttemptResponse, AttemptStatus, ExaminationAttempt
+    from apps.question_bank.crypto import encrypt_answer_key, generate_admin_keypair
+    from apps.question_bank.models import Option
+
+    super_password = "EvalUnlockPassword!2026"
+    pub_pem, enc_priv_pem = generate_admin_keypair(super_password)
+
+    org = Organization.objects.create(
+        name="Eval Crypto Org",
+        slug="eval-crypto-org",
+        admin_public_key_pem=pub_pem.decode("utf-8"),
+        admin_encrypted_private_key=enc_priv_pem.decode("utf-8"),
+    )
+    admin_user = User.objects.create_user(
+        username="orgadmin_eval",
+        password="password123",
+        organization=org,
+        role=UserRole.ORG_ADMIN,
+    )
+    teacher_user = User.objects.create_user(
+        username="faculty_eval",
+        password="password123",
+        organization=org,
+        role=UserRole.FACULTY,
+    )
+    student_user = User.objects.create_user(
+        username="student_eval",
+        password="password123",
+        organization=org,
+        role=UserRole.STUDENT,
+    )
+
+    paper = QuestionBank.all_objects.create(
+        organization=org,
+        name="Encrypted Scoring Paper",
+        exam_type="JEE_MAIN",
+        created_by=teacher_user,
+    )
+    q_mcq = Question.objects.create(
+        question_bank=paper,
+        question_number=1,
+        question_type=QuestionType.MCQ_SINGLE,
+        content_text="Pick B",
+        key="",
+        positive_marks=Decimal("4.00"),
+        negative_marks=Decimal("1.00"),
+        encrypted_answer_payload=encrypt_answer_key('{"correct": ["B"]}', "teacher-hash", pub_pem),
+    )
+    for opt_key in ("A", "B", "C", "D"):
+        Option.objects.create(
+            question=q_mcq,
+            option_key=opt_key,
+            content_text=f"Option {opt_key}",
+            is_correct=False,
+        )
+
+    q_num = Question.objects.create(
+        question_bank=paper,
+        question_number=2,
+        question_type=QuestionType.NUMERICAL,
+        content_text="Enter 42.5",
+        key="",
+        positive_marks=Decimal("4.00"),
+        negative_marks=Decimal("0.00"),
+        encrypted_answer_payload=encrypt_answer_key("42.5", "teacher-hash", pub_pem),
+    )
+
+    exam = Examination.all_objects.create(
+        organization=org,
+        name="Encrypted Scoring Exam",
+        question_paper=paper,
+        created_by=admin_user,
+    )
+    now = timezone.now()
+    attempt = ExaminationAttempt.objects.create(
+        examination=exam,
+        user=student_user,
+        server_deadline=now + timedelta(hours=1),
+        submitted_at=now,
+        status=AttemptStatus.SUBMITTED,
+    )
+    AttemptResponse.objects.create(
+        attempt=attempt,
+        question=q_mcq,
+        selected_options=["B"],
+    )
+    AttemptResponse.objects.create(
+        attempt=attempt,
+        question=q_num,
+        numerical_value="42.5",
+    )
+
+    client = APIClient()
+    client.defaults["HTTP_X_TENANT_ID"] = str(org.id)
+    client.force_authenticate(user=admin_user)
+
+    resp = client.post(
+        f"/api/v1/examinations/{exam.id}/unlock-results/",
+        {"super_password": super_password},
+        format="json",
+    )
+    assert resp.status_code == 200
+    assert resp.data["status"] == "ok"
+    assert resp.data["unlocked_count"] == 2
+    assert resp.data["evaluated_count"] == 1
+
+    result = Result.objects.get(attempt=attempt)
+    assert result.total_score == Decimal("8.00")
+    assert result.maximum_score == Decimal("8.00")
+    outcomes = list(
+        QuestionResponseReview.objects.filter(section__scorecard__result=result)
+        .order_by("question__question_number")
+        .values_list("outcome", flat=True)
+    )
+    assert outcomes == [
+        QuestionResponseReview.Outcome.CORRECT,
+        QuestionResponseReview.Outcome.CORRECT,
+    ]
