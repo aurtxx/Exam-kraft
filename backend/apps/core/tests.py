@@ -128,3 +128,12 @@ class SystemStatusAndCacheTests(TestCase):
             mock_redis_cls.from_url.assert_called_once_with(
                 "redis://localhost:6379/0", socket_timeout=2, socket_connect_timeout=2
             )
+
+    def test_cache_flush_returns_503_when_backend_fails(self):
+        self.client.force_authenticate(user=self.org_admin)
+        with patch("apps.core.views.cache.clear", side_effect=ConnectionError("Redis unreachable")):
+            res = self.client.post("/api/v1/core/cache/flush/")
+        self.assertEqual(res.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        data = res.json()
+        self.assertEqual(data["status"], "error")
+        self.assertIn("Redis unreachable", data["detail"])

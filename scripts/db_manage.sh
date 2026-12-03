@@ -127,9 +127,8 @@ cmd_migrate_to_postgres() {
   local target_db_host="${DB_HOST:-localhost}"
   local target_db_port="${DB_PORT:-5432}"
 
-  local tmp_fixture
   tmp_fixture="$(mktemp "${TMPDIR:-/tmp}/ezexam_sqlite_export_XXXXXX.json")"
-  trap 'rm -f "${tmp_fixture}"' EXIT
+  trap "rm -f '${tmp_fixture}'" EXIT
 
   echo "==> Step 1/3: Exporting data from SQLite (${sqlite_path})..."
   env -u USE_POSTGRES -u DB_NAME DEBUG="True" "${PYTHON}" manage.py dumpdata \

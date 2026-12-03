@@ -82,7 +82,7 @@ def _check_db_ok() -> bool:
             cursor.execute("SELECT 1")
             cursor.fetchone()
         return True
-    except (DatabaseError, Exception):
+    except Exception:
         return False
 
 
@@ -128,5 +128,11 @@ class CacheFlushView(APIView):
     permission_classes = [IsAuthenticated, IsOrgAdmin]
 
     def post(self, request):
-        cache.clear()
+        try:
+            cache.clear()
+        except Exception as exc:
+            return Response(
+                {"status": "error", "detail": f"Failed to flush cache: {exc}"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         return Response({"status": "ok"}, status=status.HTTP_200_OK)
