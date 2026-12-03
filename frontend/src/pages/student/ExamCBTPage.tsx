@@ -13,6 +13,9 @@ import {
   Send,
   Camera,
   ShieldAlert,
+  Wifi,
+  WifiOff,
+  X,
 } from 'lucide-react';
 import studentExamApi, { SaveResponseResult } from '../../services/studentExamApi';
 import {
@@ -41,10 +44,36 @@ import {
   computeClockRemaining,
   shouldAutoSubmitOnTick,
 } from '../../utils/examClock';
+import { ExamCryptoCache, getAssetCacheName } from '../../utils/examCryptoCache';
+import { useExamSyncManager } from '../../hooks/useExamSyncManager';
 
 const TEXT_INPUT_TYPES = new Set(['NUMERICAL', 'SINGLE_DIGIT', 'ONE_WORD', 'SUBJECTIVE', 'CODING']);
 const NUMERIC_INPUT_TYPES = new Set(['NUMERICAL', 'SINGLE_DIGIT']);
 const VALID_NUMBER_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)$/;
+
+function getActiveAttemptStorageKey(examId: string): string {
+  return `cbt-active-attempt-${examId}`;
+}
+
+function getCacheSecret(attemptId: string, attemptToken: string): string {
+  return `${attemptId}:${attemptToken}`;
+}
+
+function preloadExamAssetsBestEffort(payload: CBTAttemptPayload): void {
+  if (typeof caches === 'undefined') return;
+  const imageUrls = (payload.sections || [])
+    .flatMap((section) => section.questions || [])
+    .map((q) => q.image_url)
+    .filter((url): url is string => Boolean(url));
+  if (imageUrls.length === 0) return;
+
+  void caches
+    .open(getAssetCacheName(payload.attempt_id))
+    .then((cache) => Promise.allSettled(imageUrls.map((url) => cache.add(url))))
+    .catch(() => {
+      // Best-effort asset preloading
+    });
+}
 
 function isValidTextInput(questionType: string | undefined, value: string): boolean {
   const qType = questionType ?? '';
@@ -107,6 +136,7 @@ export const ExamCBTPage: React.FC = () => {
 
   // Modals & UI controls
   const [showFinishModal, setShowFinishModal] = useState<boolean>(false);
+  const [fullImageUrl, setFullImageUrl] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -118,6 +148,7 @@ export const ExamCBTPage: React.FC = () => {
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const clockRef = useRef<ClockAnchor>(createClockAnchor(0, getMonotonicNowMs()));
+  const pendingSubmitReasonRef = useRef<'MANUAL_SUBMIT' | 'AUTO_TIMER_EXPIRY'>('MANUAL_SUBMIT');
 
   const applyServerClock = useCallback((remainingSecondsRaw: unknown) => {
     const nowMs = getMonotonicNowMs();
@@ -168,6 +199,71 @@ export const ExamCBTPage: React.FC = () => {
     setSaveStatus(result.status);
   }, [getFlushRunner]);
 
+  const executeOnlineSubmit = useCallback(async () => {
+    const activeAttempt = attemptRef.current;
+    if (!activeAttempt || submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      setIsSubmitting(true);
+      const cacheKey = studentExamApi.getCacheKey(activeAttempt.attempt_id, examIdRef.current || 'exam');
+      const res = await submitAttemptWithFlush({
+        attemptId: activeAttempt.attempt_id,
+        reason: pendingSubmitReasonRef.current,
+        pending: pendingResponses.current,
+        waitForInFlight: () => getFlushRunner().waitForIdle(),
+        saveResponse: (attemptId, record) => studentExamApi.saveResponse(attemptId, record),
+        submitExam: (attemptId, submitReason) =>
+          studentExamApi.submitExam(attemptId, submitReason),
+        persistCache: (map) => studentExamApi.saveLocalCache(cacheKey, map),
+        clearCache: () => {
+          if (examIdRef.current) {
+            studentExamApi.clearLocalCache(cacheKey);
+            try {
+              localStorage.removeItem(getActiveAttemptStorageKey(examIdRef.current));
+            } catch {
+              // ignore
+            }
+          }
+          void ExamCryptoCache.purgeExamCache(activeAttempt.attempt_id);
+        },
+        onSaveResult: (saveRes) => {
+          if (
+            typeof saveRes.remaining_seconds === 'number' &&
+            Number.isFinite(saveRes.remaining_seconds)
+          ) {
+            applyServerClock(saveRes.remaining_seconds);
+          }
+        },
+      });
+      setPendingCount(Object.keys(pendingResponses.current).length);
+      navigate(`/student/exam/${examIdRef.current}/finish`, {
+        replace: true,
+        state: { submitResult: res, examName: activeAttempt.exam?.name },
+      });
+    } catch (err) {
+      setPendingCount(Object.keys(pendingResponses.current).length);
+      if (hasPendingResponses(pendingResponses.current)) {
+        setSaveStatus('error');
+      }
+      submittingRef.current = false;
+      setIsSubmitting(false);
+      throw err;
+    }
+  }, [applyServerClock, getFlushRunner, navigate]);
+
+  const cacheSecret = attempt
+    ? getCacheSecret(attempt.attempt_id, attempt.attempt_token)
+    : id
+    ? `exam:${id}`
+    : 'exam-kraft-default';
+
+  const { isOnline, isUploadPending, syncNow, lockAndSubmit } = useExamSyncManager(
+    attempt?.attempt_id ?? null,
+    cacheSecret,
+    triggerPendingFlush,
+    executeOnlineSubmit
+  );
+
   // Candidate info
   const candidateName = user?.profile?.full_name || user?.username;
   const rollNumber = attempt?.candidate?.roll_number || '—';
@@ -186,18 +282,66 @@ export const ExamCBTPage: React.FC = () => {
         if (routerState?.attemptPayload?.exam?.id === id) {
           payload = routerState.attemptPayload;
         } else {
-          // Recover via start/resume endpoint
-          payload = await studentExamApi.startExam(id);
+          try {
+            // Recover via start/resume endpoint
+            payload = await studentExamApi.startExam(id);
+          } catch (networkOrApiErr) {
+            // If offline on refresh, restore preloaded exam + Upload Pending lock from encrypted IndexedDB
+            try {
+              const storedMeta = localStorage.getItem(getActiveAttemptStorageKey(id));
+              if (storedMeta) {
+                const { attemptId, attemptToken } = JSON.parse(storedMeta) as {
+                  attemptId: string;
+                  attemptToken: string;
+                };
+                const secret = getCacheSecret(attemptId, attemptToken);
+                const isLocked = await ExamCryptoCache.isUploadPendingLocked(attemptId);
+                const cachedExam = await ExamCryptoCache.loadPreloadedExam<CBTAttemptPayload>(
+                  attemptId,
+                  secret
+                );
+                if (cachedExam && isLocked) {
+                  payload = cachedExam;
+                }
+              }
+            } catch {
+              // Ignore fallback read errors and rethrow original error
+            }
+            if (!payload) {
+              throw networkOrApiErr;
+            }
+          }
         }
 
         if (payload && payload.status === 'SUCCESS') {
+          const secret = getCacheSecret(payload.attempt_id, payload.attempt_token);
+          try {
+            localStorage.setItem(
+              getActiveAttemptStorageKey(id),
+              JSON.stringify({
+                attemptId: payload.attempt_id,
+                attemptToken: payload.attempt_token,
+              })
+            );
+          } catch {
+            // ignore
+          }
+
+          // Preload encrypted exam payload and WebP images into browser cache
+          void ExamCryptoCache.cachePreloadedExam(payload.attempt_id, payload, secret);
+          preloadExamAssetsBestEffort(payload);
+
           attemptRef.current = payload;
           setAttempt(payload);
           applyServerClock(payload.remaining_seconds);
 
-          // Reconcile server responses with localStorage cache (local wins on conflict)
+          // Reconcile server responses with encrypted IndexedDB & localStorage cache (local wins on conflict)
           const cacheKey = studentExamApi.getCacheKey(payload.attempt_id, id);
-          const cachedPending = studentExamApi.loadLocalCache(cacheKey) ?? {};
+          const encryptedPending = await ExamCryptoCache.loadEncryptedProgress<
+            Record<string, CBTResponseRecord>
+          >(payload.attempt_id, secret);
+          const cachedPending =
+            encryptedPending ?? studentExamApi.loadLocalCache(cacheKey) ?? {};
           pendingResponses.current = cachedPending;
           const initialResponses = reconcileResponses(
             payload.existing_responses,
@@ -213,7 +357,8 @@ export const ExamCBTPage: React.FC = () => {
           });
           setVisitedQuestionIds(visited);
 
-          if (hasPendingResponses(cachedPending)) {
+          const locked = await ExamCryptoCache.isUploadPendingLocked(payload.attempt_id);
+          if (hasPendingResponses(cachedPending) && !locked) {
             void triggerPendingFlush();
           }
         } else {
@@ -276,10 +421,10 @@ export const ExamCBTPage: React.FC = () => {
   }, [loading, attempt]);
 
   useEffect(() => {
-    if (!loading && attempt && shouldAutoSubmitOnTick(remainingSeconds)) {
+    if (!loading && attempt && !isUploadPending && shouldAutoSubmitOnTick(remainingSeconds)) {
       void handleFinalSubmitRef.current('AUTO_TIMER_EXPIRY');
     }
-  }, [loading, attempt, remainingSeconds]);
+  }, [loading, attempt, isUploadPending, remainingSeconds]);
 
   // 4. Server-Authoritative Heartbeat Sync (every 20s + wake/online resync)
   useEffect(() => {
@@ -441,12 +586,17 @@ export const ExamCBTPage: React.FC = () => {
       const cacheKey = studentExamApi.getCacheKey(attempt.attempt_id, id || 'exam');
       pendingResponses.current[qidKey] = record;
       studentExamApi.saveLocalCache(cacheKey, pendingResponses.current);
+      void ExamCryptoCache.saveEncryptedProgress(
+        attempt.attempt_id,
+        pendingResponses.current,
+        cacheSecret
+      );
       setPendingCount(Object.keys(pendingResponses.current).length);
 
       void triggerPendingFlush();
       return true;
     },
-    [attempt, currentQuestion, selectedOptions, numericalValue, id, triggerPendingFlush]
+    [attempt, currentQuestion, selectedOptions, numericalValue, id, cacheSecret, triggerPendingFlush]
   );
 
   // Navigation: Advance to next question or section
@@ -510,52 +660,20 @@ export const ExamCBTPage: React.FC = () => {
   const handleFinalSubmit = async (
     reason: 'MANUAL_SUBMIT' | 'AUTO_TIMER_EXPIRY' = 'MANUAL_SUBMIT'
   ) => {
-    if (!attempt || submittingRef.current) return;
-    submittingRef.current = true;
+    if (!attempt || submittingRef.current || isUploadPending) return;
+    pendingSubmitReasonRef.current = reason;
+    setShowFinishModal(false);
     try {
-      setIsSubmitting(true);
-      const cacheKey = studentExamApi.getCacheKey(attempt.attempt_id, id || 'exam');
-      const res = await submitAttemptWithFlush({
-        attemptId: attempt.attempt_id,
-        reason,
-        pending: pendingResponses.current,
-        waitForInFlight: () => getFlushRunner().waitForIdle(),
-        saveResponse: (attemptId, record) => studentExamApi.saveResponse(attemptId, record),
-        submitExam: (attemptId, submitReason) =>
-          studentExamApi.submitExam(attemptId, submitReason),
-        persistCache: (map) => studentExamApi.saveLocalCache(cacheKey, map),
-        clearCache: () => {
-          if (id) {
-            studentExamApi.clearLocalCache(cacheKey);
-          }
-        },
-        onSaveResult: (saveRes) => {
-          if (
-            typeof saveRes.remaining_seconds === 'number' &&
-            Number.isFinite(saveRes.remaining_seconds)
-          ) {
-            applyServerClock(saveRes.remaining_seconds);
-          }
-        },
-      });
-      setPendingCount(Object.keys(pendingResponses.current).length);
-      navigate(`/student/exam/${id}/finish`, {
-        replace: true,
-        state: { submitResult: res, examName: attempt.exam?.name },
-      });
+      await lockAndSubmit();
     } catch (err: unknown) {
-      setPendingCount(Object.keys(pendingResponses.current).length);
-      if (hasPendingResponses(pendingResponses.current)) {
-        setSaveStatus('error');
-      }
       if (reason === 'MANUAL_SUBMIT') {
         const e = err as { response?: { data?: { message?: string } } };
-        alert(e.response?.data?.message || 'Submission failed. Please try again.');
+        if (e.response?.data?.message) {
+          alert(e.response.data.message);
+        }
       } else {
         console.warn('Auto-submit deferred (offline/retry)', err);
       }
-      submittingRef.current = false;
-      setIsSubmitting(false);
     }
   };
   const handleFinalSubmitRef = useRef(handleFinalSubmit);
@@ -649,6 +767,17 @@ export const ExamCBTPage: React.FC = () => {
 
         {/* Center: Save Status & Webcam Indicator */}
         <div className="hidden md:flex items-center gap-3">
+          <div
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${
+              isOnline
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-amber-50 border-amber-200 text-amber-700'
+            }`}
+          >
+            {isOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+            <span>{isOnline ? 'Online' : 'Offline'}</span>
+          </div>
+
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
             <Camera className="w-3.5 h-3.5" />
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -795,12 +924,35 @@ export const ExamCBTPage: React.FC = () => {
                 <div className="text-sm font-medium text-slate-800 leading-relaxed bg-slate-50/50 p-4 rounded-xl border border-slate-200">
                   <MathRenderer content={currentQuestion.content_text} />
                   {currentQuestion.image_url && (
-                    <div className="mt-4 max-w-lg rounded-xl overflow-hidden border border-slate-200">
+                    <div className="mt-4 max-w-lg rounded-xl overflow-hidden border border-slate-200 bg-white">
                       <img
                         src={currentQuestion.image_url}
+                        data-raw={
+                          (currentQuestion as CBTQuestion & { raw_image_url?: string | null })
+                            .raw_image_url || currentQuestion.image_url
+                        }
                         alt="Question Diagram"
                         className="w-full object-contain max-h-72"
                       />
+                      <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            const container = e.currentTarget.closest('div')?.parentElement;
+                            const img = container?.querySelector('img');
+                            const rawUrl =
+                              img?.getAttribute('data-raw') ||
+                              (currentQuestion as CBTQuestion & { raw_image_url?: string | null })
+                                .raw_image_url ||
+                              currentQuestion.image_url;
+                            if (rawUrl) setFullImageUrl(rawUrl);
+                          }}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700"
+                        >
+                          <Maximize className="w-3.5 h-3.5" />
+                          View in full
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1202,6 +1354,76 @@ export const ExamCBTPage: React.FC = () => {
               className="w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs transition-colors shadow-sm"
             >
               I Understand & Return to Exam
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 7. FULL IMAGE LIGHTBOX MODAL */}
+      {fullImageUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full Resolution Question Diagram"
+          onClick={() => setFullImageUrl(null)}
+        >
+          <div
+            className="relative max-w-5xl max-h-[90vh] bg-white rounded-2xl p-3 shadow-2xl border border-slate-200 flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
+              <span className="text-xs font-bold text-slate-700">Question Diagram — Full View</span>
+              <button
+                type="button"
+                onClick={() => setFullImageUrl(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors"
+                aria-label="Close full image view"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <img
+              src={fullImageUrl}
+              alt="Question Diagram Full Resolution"
+              className="max-w-full max-h-[80vh] object-contain rounded-lg"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 8. UPLOAD PENDING OFFLINE LOCK OVERLAY */}
+      {isUploadPending && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="upload-pending-title"
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-200 text-center space-y-4">
+            <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
+              {isOnline ? <Wifi className="w-8 h-8" /> : <WifiOff className="w-8 h-8" />}
+            </div>
+            <div>
+              <h3 id="upload-pending-title" className="text-base font-extrabold text-slate-900">
+                Upload Pending — Connect to the internet to complete upload
+              </h3>
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                Your examination session has ended and all answers are securely encrypted on this device. They will be uploaded automatically as soon as internet connectivity is restored.
+              </p>
+            </div>
+            <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+              {isOnline
+                ? 'Connection detected — uploading your responses now...'
+                : 'Waiting for internet connection...'}
+            </div>
+            <button
+              type="button"
+              onClick={() => void syncNow()}
+              disabled={!isOnline || isSubmitting}
+              className="w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-bold text-xs transition-colors shadow-sm"
+            >
+              {isSubmitting ? 'Uploading...' : 'Retry Upload Now'}
             </button>
           </div>
         </div>
