@@ -1,5 +1,6 @@
 import os
 import io
+import json
 import zipfile
 import re
 from datetime import datetime
@@ -60,9 +61,60 @@ def process_and_save_image(image_bytes: bytes, filename: str, paper_id: str, max
     return opt_url, raw_url
 
 
+def _find_zip_member(namelist, target_name: str):
+    """Find a member in a ZIP archive by exact path or case-insensitive basename."""
+    if not target_name:
+        return None
+    if target_name in namelist:
+        return target_name
+    target_base = os.path.basename(target_name).lower()
+    return next(
+        (n for n in namelist if not n.endswith('/') and os.path.basename(n).lower() == target_base),
+        None,
+    )
+
+
+def _save_prebuilt_capture_images(z: zipfile.ZipFile, namelist, raw_name: str, opt_name: str, paper_id: str):
+    """Save pre-generated `_raw` and `_opt.webp` images from a capture manifest ZIP."""
+    paper_dir = os.path.join(settings.MEDIA_ROOT, 'questions', str(paper_id))
+    os.makedirs(paper_dir, exist_ok=True)
+    timestamp = datetime.now().strftime('%Y%m%d%H%M%S%f')
+
+    raw_member = _find_zip_member(namelist, raw_name)
+    opt_member = _find_zip_member(namelist, opt_name)
+
+    if raw_member and not opt_member:
+        return process_and_save_image(z.read(raw_member), os.path.basename(raw_member), paper_id)
+
+    raw_url = None
+    opt_url = None
+
+    if raw_member:
+        raw_base, raw_ext = os.path.splitext(os.path.basename(raw_member))
+        clean_raw = re.sub(r'[^a-zA-Z0-9_\-]', '_', raw_base)
+        raw_filename = f"{clean_raw}_{timestamp}_raw{raw_ext.lower() or '.png'}"
+        with open(os.path.join(paper_dir, raw_filename), 'wb') as f:
+            f.write(z.read(raw_member))
+        raw_url = f"{settings.MEDIA_URL}questions/{paper_id}/{raw_filename}"
+
+    if opt_member:
+        opt_base, opt_ext = os.path.splitext(os.path.basename(opt_member))
+        clean_opt = re.sub(r'[^a-zA-Z0-9_\-]', '_', opt_base)
+        opt_filename = f"{clean_opt}_{timestamp}_opt{opt_ext.lower() or '.webp'}"
+        with open(os.path.join(paper_dir, opt_filename), 'wb') as f:
+            f.write(z.read(opt_member))
+        opt_url = f"{settings.MEDIA_URL}questions/{paper_id}/{opt_filename}"
+
+    if opt_url and not raw_url:
+        raw_url = opt_url
+
+    return opt_url, raw_url
+
+
 def ingest_zip_package(zip_file, question_bank: QuestionBank, user=None, reason='Screenshot / Bulk Import'):
     """
     Ingests a ZIP file containing:
+    - A `manifest.json` + `_raw.png` / `_opt.webp` captures from Teacher Capture Helper
     - Multiple image screenshots (png, jpg, webp) -> converted into questions
     - OR an Excel spreadsheet (questions.xlsx) + images/ directory
     """
@@ -71,7 +123,90 @@ def ingest_zip_package(zip_file, question_bank: QuestionBank, user=None, reason=
 
     with zipfile.ZipFile(zip_file, 'r') as z:
         namelist = z.namelist()
-        
+
+        # Mode 0: Capture Helper manifest.json + pre-generated WebP/raw images
+        manifest_name = next(
+            (n for n in namelist if not n.startswith('__MACOSX') and os.path.basename(n) == 'manifest.json'),
+            None,
+        )
+        if manifest_name:
+            try:
+                manifest_data = json.loads(z.read(manifest_name).decode('utf-8'))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return {'error': 'Invalid manifest.json in ZIP package.'}
+
+            entries = manifest_data.get('questions', [])
+            if not isinstance(entries, list) or not entries:
+                return {'error': 'manifest.json contains no questions.'}
+
+            section, _ = Section.objects.get_or_create(
+                question_bank=question_bank,
+                name='General',
+                defaults={
+                    'organization': question_bank.organization,
+                    'order': 1,
+                },
+            )
+            start_num = question_bank.questions.count() + 1
+
+            with transaction.atomic():
+                for idx, entry in enumerate(entries):
+                    opt_url, raw_url = _save_prebuilt_capture_images(
+                        z,
+                        namelist,
+                        entry.get('raw_image', ''),
+                        entry.get('opt_image', ''),
+                        question_bank.id,
+                    )
+                    q_num = int(entry.get('question_number') or (start_num + idx))
+                    q_type = normalize_question_type(entry.get('question_type', QuestionType.MCQ_SINGLE))
+                    encrypted_payload = entry.get('encrypted_answer_payload') or {}
+                    plain_key = '' if encrypted_payload else str(entry.get('answer_key') or entry.get('key') or '').strip()
+
+                    metadata = {
+                        'uploaded_by': user.username if user and user.is_authenticated else 'anonymous',
+                        'uploaded_at': datetime.now().isoformat(),
+                        'reason': reason,
+                        'source': 'teacher_capture_manifest',
+                        'teacher_identity_hash': entry.get('teacher_identity_hash', ''),
+                    }
+
+                    q = Question.objects.create(
+                        question_bank=question_bank,
+                        section=section,
+                        section_name=section.name,
+                        question_number=q_num,
+                        question_type=q_type,
+                        content_text=f"Question {q_num} (See attached diagram/screenshot)",
+                        content_html=f'<p><img src="{opt_url}" alt="Question {q_num}" class="cbt-question-img" data-raw="{raw_url}" /></p>',
+                        image_url=opt_url,
+                        raw_image_url=raw_url,
+                        upload_metadata=metadata,
+                        key=plain_key,
+                        encrypted_answer_payload=encrypted_payload,
+                        positive_marks=4.0,
+                        negative_marks=1.0,
+                    )
+
+                    if q_type in (QuestionType.MCQ_SINGLE, QuestionType.MCQ_MULTI):
+                        correct_set = {k.strip().upper() for k in plain_key.split(',') if k.strip()}
+                        for opt_key in ('A', 'B', 'C', 'D'):
+                            Option.objects.create(
+                                question=q,
+                                option_key=opt_key,
+                                content_text=f"Option {opt_key}",
+                                is_correct=(opt_key in correct_set),
+                                order=ord(opt_key) - ord('A'),
+                            )
+                    created_questions.append(q)
+
+            return {
+                'mode': 'CAPTURE_MANIFEST',
+                'questions_created': len(created_questions),
+                'questions': [str(q.id) for q in created_questions],
+                'errors': errors,
+            }
+
         # Check if an excel or csv is present
         spreadsheet_name = next((n for n in namelist if n.endswith('.xlsx') or n.endswith('.csv')), None)
         image_files = [n for n in namelist if not n.startswith('__MACOSX') and not n.endswith('/') and os.path.splitext(n)[1].lower() in ('.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif')]

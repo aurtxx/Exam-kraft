@@ -406,12 +406,14 @@ class TagListCreateView(generics.ListCreateAPIView):
 class BulkZipUploadView(APIView):
     """
     Accepts a ZIP file containing:
-    1. Screenshot images (auto-converted to questions with high-res raw + light webp), OR
-    2. Excel sheet (questions.xlsx) with an images/ directory.
+    1. Teacher Capture Helper `manifest.json` + `_raw.png` / `_opt.webp` images, OR
+    2. Screenshot images (auto-converted to questions with high-res raw + light webp), OR
+    3. Excel sheet (questions.xlsx) with an images/ directory.
     Stores metadata (uploader, reason, timestamp) and allows teachers to curate/reorder.
     """
     permission_classes = [IsAuthenticated, IsActiveTenantMember, IsOrgAdminOrFaculty]
 
+    @transaction.atomic
     def post(self, request, paper_id):
         tenant = require_tenant(request)
         paper = get_object_or_404(QuestionBank.objects.select_for_update(), organization=tenant, pk=paper_id)

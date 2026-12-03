@@ -17,6 +17,7 @@ urlpatterns = [
     path('<uuid:paper_id>/questions/', QuestionListCreateView.as_view(), name='qbank-paper-questions'),
     path('<uuid:paper_id>/sections/', SectionListCreateView.as_view(), name='qbank-paper-sections'),
     path('<uuid:paper_id>/upload-zip/', BulkZipUploadView.as_view(), name='qbank-upload-zip'),
+    path('<uuid:paper_id>/import-zip/', BulkZipUploadView.as_view(), name='qbank-import-zip'),
     path('<uuid:paper_id>/curate/', BulkQuestionCurateView.as_view(), name='qbank-curate'),
     path('tags/', TagListCreateView.as_view(), name='qbank-tags'),
 ]
