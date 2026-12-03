@@ -1,7 +1,20 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import AccessDenied from '../../pages/AccessDenied';
 
-export const homeForRole = (role: string) => role === 'STUDENT' ? '/student' : '/staff/exams';
+export function homeForRole(role: string): string {
+  switch (role) {
+    case 'STUDENT':
+      return '/student';
+    case 'FACULTY':
+      return '/teacher';
+    case 'ORG_ADMIN':
+    case 'SUPERADMIN':
+      return '/admin-portal';
+    default:
+      return '/login';
+  }
+}
 
 const WorkspaceLoading: React.FC = () => (
   <div
@@ -21,14 +34,14 @@ export function RoleHome() {
   return <Navigate to={user ? homeForRole(user.role) : '/login'} replace />;
 }
 
-export default function ProtectedRoutes({ student = false }: { student?: boolean }) {
+export default function ProtectedRoutes({ allowedRoles }: { allowedRoles: string[] }) {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) return <WorkspaceLoading />;
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
-  if ((user.role === 'STUDENT') !== student) {
-    return <Navigate to={homeForRole(user.role)} replace />;
+  if (!allowedRoles.includes(user.role)) {
+    return <AccessDenied />;
   }
   return <Outlet />;
 }

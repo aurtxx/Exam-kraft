@@ -28,9 +28,15 @@ export const Login: React.FC = () => {
 
     try {
       const { user } = await login(username.trim(), password);
-      const validReturn = user.role === 'STUDENT'
-        ? from === '/student' || from?.startsWith('/student/') || from?.startsWith('/online-exams/')
-        : from === '/staff' || from?.startsWith('/staff/');
+      const validReturn =
+        user.role === 'STUDENT'
+          ? from === '/student' || from?.startsWith('/student/') || from?.startsWith('/online-exams/')
+          : user.role === 'FACULTY'
+            ? from === '/teacher' || from?.startsWith('/teacher/')
+            : from === '/admin-portal' ||
+              from?.startsWith('/admin-portal/') ||
+              from === '/staff' ||
+              from?.startsWith('/staff/');
       navigate(validReturn && from ? from : homeForRole(user.role), { replace: true });
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { message?: string } } };

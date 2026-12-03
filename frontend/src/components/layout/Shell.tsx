@@ -3,6 +3,7 @@ import { Outlet, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Header from './Header';
 import Sidebar from './Sidebar';
+import AccessDenied from '../../pages/AccessDenied';
 
 export const Shell: React.FC = () => {
   const { user, isLoading } = useAuth();
@@ -23,7 +24,7 @@ export const Shell: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.role === 'STUDENT') return <Navigate to="/student" replace />;
+  if (user.role === 'STUDENT') return <AccessDenied />;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100">

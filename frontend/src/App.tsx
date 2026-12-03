@@ -19,6 +19,9 @@ import ExamFinishPage from './pages/student/ExamFinishPage';
 import ExamResultReportPage from './pages/student/ExamResultReportPage';
 import BatchAnalyticsPage from './pages/staff/BatchAnalyticsPage';
 import NotFound from './pages/NotFound';
+import AccessDenied from './pages/AccessDenied';
+import TeacherDashboard from './pages/teacher/TeacherDashboard';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
 class ExamErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -73,10 +76,12 @@ export const App: React.FC = () => {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/403" element={<AccessDenied />} />
+          <Route path="/404" element={<NotFound />} />
           <Route path="/" element={<RoleHome />} />
 
           {/* Student CBT Examination Engine Routes */}
-          <Route element={<ProtectedRoutes student />}>
+          <Route element={<ProtectedRoutes allowedRoles={['STUDENT']} />}>
             <Route path="/student" element={<CandidatePortal />} />
             <Route path="/student/exam/:id/lobby" element={<ExamLobbyPage />} />
             <Route path="/student/exam/:id/test" element={<ExamErrorBoundary><ExamCBTPage /></ExamErrorBoundary>} />
@@ -86,27 +91,39 @@ export const App: React.FC = () => {
             <Route path="/online-exams/:id/test" element={<ExamErrorBoundary><ExamCBTPage /></ExamErrorBoundary>} />
           </Route>
 
-          <Route element={<ProtectedRoutes />}>
+          {/* Teacher Portal Routes */}
+          <Route element={<ProtectedRoutes allowedRoles={['FACULTY']} />}>
             <Route element={<Shell />}>
-              <Route path="/staff" element={<Navigate to="/staff/exams" replace />} />
-              <Route path="/staff/exams" element={<ExaminationsPage />} />
-              <Route path="/staff/examinations" element={<ExaminationsPage />} />
-              <Route path="/staff/exams/:id/analytics" element={<BatchAnalyticsPage />} />
-              <Route path="/staff/examinations/:id/analytics" element={<BatchAnalyticsPage />} />
-              <Route path="/staff/analytics/:id" element={<BatchAnalyticsPage />} />
-              <Route path="/staff/attempts/:id/report" element={<ExamResultReportPage />} />
-              <Route path="/staff/reports" element={<ExaminationsPage />} />
-              <Route path="/staff/question-bank" element={<QuestionBankPage />} />
-              <Route path="/staff/students" element={<StudentsPage />} />
-              <Route path="/staff/batches" element={<BatchesPage />} />
-              <Route path="/staff/centers" element={<CentersPage />} />
-              <Route path="/staff/faculty" element={<FacultyPage />} />
-              <Route path="/staff/notices" element={<NoticesPage />} />
-              <Route path="/staff/settings" element={<StaffDashboard />} />
-              <Route path="/staff/plans" element={<StaffDashboard />} />
-              <Route path="/staff/customize" element={<StaffDashboard />} />
-              <Route path="/staff/demo-videos" element={<StaffDashboard />} />
-              <Route path="/staff/*" element={<NotFound />} />
+              <Route path="/teacher" element={<TeacherDashboard />} />
+              <Route path="/teacher/question-bank" element={<QuestionBankPage />} />
+              <Route path="/teacher/*" element={<NotFound />} />
+            </Route>
+          </Route>
+
+          {/* Admin Portal Routes */}
+          <Route element={<ProtectedRoutes allowedRoles={['SUPERADMIN', 'ORG_ADMIN']} />}>
+            <Route element={<Shell />}>
+              <Route path="/admin-portal" element={<AdminDashboard />} />
+              <Route path="/admin-portal/exams" element={<ExaminationsPage />} />
+              <Route path="/admin-portal/examinations" element={<ExaminationsPage />} />
+              <Route path="/admin-portal/exams/:id/analytics" element={<BatchAnalyticsPage />} />
+              <Route path="/admin-portal/examinations/:id/analytics" element={<BatchAnalyticsPage />} />
+              <Route path="/admin-portal/analytics/:id" element={<BatchAnalyticsPage />} />
+              <Route path="/admin-portal/attempts/:id/report" element={<ExamResultReportPage />} />
+              <Route path="/admin-portal/reports" element={<ExaminationsPage />} />
+              <Route path="/admin-portal/question-bank" element={<QuestionBankPage />} />
+              <Route path="/admin-portal/students" element={<StudentsPage />} />
+              <Route path="/admin-portal/batches" element={<BatchesPage />} />
+              <Route path="/admin-portal/centers" element={<CentersPage />} />
+              <Route path="/admin-portal/faculty" element={<FacultyPage />} />
+              <Route path="/admin-portal/notices" element={<NoticesPage />} />
+              <Route path="/admin-portal/settings" element={<StaffDashboard />} />
+              <Route path="/admin-portal/plans" element={<StaffDashboard />} />
+              <Route path="/admin-portal/customize" element={<StaffDashboard />} />
+              <Route path="/admin-portal/demo-videos" element={<StaffDashboard />} />
+              <Route path="/admin-portal/*" element={<NotFound />} />
+              <Route path="/staff" element={<Navigate to="/admin-portal" replace />} />
+              <Route path="/staff/*" element={<Navigate to="/admin-portal" replace />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFound />} />
