@@ -16,6 +16,8 @@ import {
   Wifi,
   WifiOff,
   X,
+  Calculator,
+  LayoutGrid,
 } from 'lucide-react';
 import studentExamApi, { SaveResponseResult } from '../../services/studentExamApi';
 import {
@@ -707,12 +709,12 @@ export const ExamCBTPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-        <div className="bg-white p-8 rounded-2xl shadow-md border border-slate-200 flex flex-col items-center gap-4 text-center">
-          <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-6 font-sans">
+        <div className="bg-[#FFFFFF] p-8 rounded-xl border border-[#CBD5E1] flex flex-col items-center gap-4 text-center">
+          <div className="w-12 h-12 border-4 border-[#2563EB] border-t-transparent rounded-full animate-spin"></div>
           <div>
-            <h2 className="text-base font-bold text-slate-800">Loading Examination Interface...</h2>
-            <p className="text-xs text-slate-500 mt-1">Establishing secure server session & syncing timer</p>
+            <h2 className="text-base font-bold text-[#0F172A]">Loading Examination Interface...</h2>
+            <p className="text-xs text-[#475569] mt-1">Establishing secure server session & syncing timer</p>
           </div>
         </div>
       </div>
@@ -721,17 +723,17 @@ export const ExamCBTPage: React.FC = () => {
 
   if (error || !attempt) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-        <div className="bg-white p-8 rounded-2xl shadow-md border border-rose-200 max-w-md w-full text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
+      <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-6 font-sans">
+        <div className="bg-[#FFFFFF] p-8 rounded-xl border border-[#DC2626]/40 max-w-md w-full text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-[#DC2626]/10 text-[#DC2626] mx-auto flex items-center justify-center">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-slate-800">Examination Error</h2>
-          <p className="text-xs text-slate-600">{error || 'Could not load examination.'}</p>
+          <h2 className="text-lg font-bold text-[#0F172A]">Examination Error</h2>
+          <p className="text-xs text-[#475569]">{error || 'Could not load examination.'}</p>
           <button
             type="button"
             onClick={() => navigate('/student')}
-            className="px-5 py-2.5 rounded-xl bg-primary-600 text-white font-bold text-xs hover:bg-primary-700 transition-colors"
+            className="px-5 py-2.5 rounded-lg bg-[#2563EB] text-white font-bold text-xs hover:bg-[#1D4ED8] transition-colors"
           >
             Return to Dashboard
           </button>
@@ -741,57 +743,71 @@ export const ExamCBTPage: React.FC = () => {
   }
 
   // Timer Warning styling
-  const isTimerCritical = remainingSeconds < 300; // <5 mins: pulsing red
+  const isTimerCritical = remainingSeconds < 300; // <5 mins: high-alert #DC2626
   const isTimerWarning = remainingSeconds < 600 && !isTimerCritical; // <10 mins: amber
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col select-none font-sans overflow-hidden h-screen">
-      {/* 1. TOP HEADER BAR */}
-      <header className="bg-white border-b border-slate-200 px-5 py-2.5 shadow-xs flex items-center justify-between z-20">
+    <div className="min-h-screen bg-[#F1F5F9] flex flex-col select-none font-sans text-[#0F172A] overflow-hidden h-screen">
+      {/* 1. TOP COMMAND BAR (#0F172A) */}
+      <header className="bg-[#0F172A] text-white border-b border-slate-800 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 z-20">
         {/* Left: Brand & Exam Title */}
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white font-bold text-sm shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-[#2563EB] flex items-center justify-center text-white font-extrabold text-sm flex-shrink-0">
             EK
           </div>
-          <div>
-            <h1 className="text-sm font-bold text-slate-800 leading-tight truncate max-w-md">
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold text-white leading-tight truncate max-w-md">
               {attempt.exam?.name || 'Examination CBT'}
             </h1>
-            <div className="text-[11px] text-slate-500 flex items-center gap-2">
-              <span>Section: <strong>{currentSection?.name || 'General'}</strong></span>
-              <span>•</span>
-              <span>Q {activeQuestionIndex + 1} of {currentSection?.questions?.length || 0}</span>
+            <div className="text-[11px] text-slate-300 flex items-center gap-2">
+              <span className="truncate">Section: <strong className="text-white">{currentSection?.name || 'General'}</strong></span>
+              <span className="text-slate-600">•</span>
+              <span className="font-mono text-slate-200">Q {activeQuestionIndex + 1} / {currentSection?.questions?.length || 0}</span>
             </div>
           </div>
         </div>
 
-        {/* Center: Save Status & Webcam Indicator */}
-        <div className="hidden md:flex items-center gap-3">
+        {/* Center: Synced / Offline Badge, Proctoring, Calculator Toggle */}
+        <div className="hidden md:flex items-center gap-2.5">
           <div
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${
               isOnline
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-amber-50 border-amber-200 text-amber-700'
+                ? 'bg-[#16A34A]/15 border-[#16A34A]/40 text-[#4ADE80]'
+                : 'bg-[#D97706]/15 border-[#D97706]/40 text-[#FBBF24]'
             }`}
           >
-            {isOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-            <span>{isOnline ? 'Online' : 'Offline'}</span>
+            {isOnline ? <Wifi className="w-3.5 h-3.5 text-[#16A34A]" /> : <WifiOff className="w-3.5 h-3.5 text-[#D97706]" />}
+            <span>{isOnline ? 'Synced' : 'Offline'}</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#16A34A]/15 border border-[#16A34A]/40 text-[#4ADE80] text-xs font-semibold">
             <Camera className="w-3.5 h-3.5" />
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse"></span>
             Proctored Session
           </div>
 
+          <button
+            type="button"
+            onClick={() => setShowCalculator((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${
+              showCalculator
+                ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+            }`}
+            title="Toggle Scientific Calculator"
+          >
+            <Calculator className="w-3.5 h-3.5" />
+            <span>Calculator</span>
+          </button>
+
           {saveStatus === 'saving' && (
-            <span className="text-[11px] text-slate-400 flex items-center gap-1">
-              <span className="w-2 h-2 border border-primary-500 border-t-transparent rounded-full animate-spin"></span>
+            <span className="text-[11px] text-slate-300 flex items-center gap-1">
+              <span className="w-2 h-2 border border-[#2563EB] border-t-transparent rounded-full animate-spin"></span>
               Autosaving...
             </span>
           )}
           {saveStatus === 'saved' && pendingCount === 0 && (
-            <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+            <span className="text-[11px] text-[#4ADE80] font-medium flex items-center gap-1">
               <CheckCircle className="w-3 h-3" /> Saved
             </span>
           )}
@@ -799,10 +815,10 @@ export const ExamCBTPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void triggerPendingFlush()}
-              className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 transition-colors"
+              className="text-[11px] text-[#FBBF24] bg-[#D97706]/20 border border-[#D97706]/40 hover:bg-[#D97706]/30 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 transition-colors"
               title="Some answers are saved locally and waiting to sync. Click to retry now."
             >
-              <AlertTriangle className="w-3 h-3 text-amber-600" />
+              <AlertTriangle className="w-3 h-3 text-[#D97706]" />
               <span>
                 Offline / Sync Pending{pendingCount > 0 ? ` (${pendingCount})` : ''} — Retry
               </span>
@@ -810,35 +826,46 @@ export const ExamCBTPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right: High-Visibility Timer & Fullscreen */}
-        <div className="flex items-center gap-3">
+        {/* Right: High-Visibility Timer, Fullscreen & Submit */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsPaletteOpen(true)}
+            className="lg:hidden p-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+            title="Open Question Palette"
+            aria-label="Open Question Palette"
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors"
+            className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
             title="Toggle Fullscreen"
           >
             {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
           </button>
 
-          {/* Countdown Clock Display */}
+          {/* Countdown Clock Display (JetBrains Mono; shifts to #DC2626 when < 300s) */}
           <div
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl border font-mono font-bold text-sm shadow-inner transition-all ${
+            data-testid="exam-countdown-timer"
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg border font-mono font-bold text-sm tabular-nums transition-all ${
               isTimerCritical
-                ? 'bg-rose-50 border-rose-300 text-rose-700 animate-pulse'
+                ? 'bg-[#DC2626] border-[#DC2626] text-white animate-pulse'
                 : isTimerWarning
-                ? 'bg-amber-50 border-amber-300 text-amber-700'
-                : 'bg-slate-50 border-slate-300 text-slate-800'
+                ? 'bg-[#D97706]/20 border-[#D97706] text-[#FBBF24]'
+                : 'bg-slate-800 border-slate-700 text-white'
             }`}
           >
-            <Clock className={`w-4 h-4 ${isTimerCritical ? 'text-rose-600' : 'text-primary-600'}`} />
+            <Clock className={`w-4 h-4 ${isTimerCritical ? 'text-white' : isTimerWarning ? 'text-[#FBBF24]' : 'text-[#60A5FA]'}`} />
             <span>{formatTime(remainingSeconds)}</span>
           </div>
 
           <button
             type="button"
             onClick={() => setShowFinishModal(true)}
-            className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center gap-1.5"
+            className="px-4 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white font-bold text-xs transition-colors flex items-center gap-1.5"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Submit</span>
@@ -847,8 +874,8 @@ export const ExamCBTPage: React.FC = () => {
       </header>
 
       {/* 2. SECTION NAVIGATION TABS */}
-      <div className="bg-white border-b border-slate-200 px-5 py-1 flex items-center gap-2 overflow-x-auto shadow-xs">
-        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">Sections:</span>
+      <div className="bg-[#FFFFFF] border-b border-[#CBD5E1] px-5 py-1.5 flex items-center gap-2 overflow-x-auto">
+        <span className="text-xs font-bold text-[#475569] uppercase tracking-wider mr-1">Sections:</span>
         {attempt.sections?.map((sec, idx) => {
           const isActive = idx === activeSectionIndex;
           return (
@@ -859,16 +886,16 @@ export const ExamCBTPage: React.FC = () => {
                 setActiveSectionIndex(idx);
                 setActiveQuestionIndex(0);
               }}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ${
                 isActive
-                  ? 'bg-primary-600 text-white shadow-xs'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'bg-[#F1F5F9] hover:bg-slate-200 text-[#0F172A] border border-[#CBD5E1]'
               }`}
             >
               <span>{sec.name || sec.title}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                  isActive ? 'bg-white/20 text-white' : 'bg-[#E2E8F0] text-[#0F172A]'
                 }`}
               >
                 {sec.questions?.length || sec.total_questions || 0}
@@ -881,14 +908,14 @@ export const ExamCBTPage: React.FC = () => {
       {/* 3. MAIN WORKSPACE: QUESTION AREA + QUESTION PALETTE */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left: Question Canvas */}
-        <div className="flex-1 flex flex-col bg-white overflow-hidden border-r border-slate-200">
+        <div className="flex-1 flex flex-col bg-[#FFFFFF] overflow-hidden border-r border-[#CBD5E1]">
           {/* Question Subheader */}
-          <div className="px-6 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+          <div className="px-6 py-2.5 border-b border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-between text-xs">
             <div className="flex items-center gap-3">
-              <span className="font-extrabold text-slate-800 text-sm">
+              <span className="font-extrabold text-[#0F172A] text-sm font-mono">
                 Question No. {currentQuestion?.question_number || activeQuestionIndex + 1}
               </span>
-              <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-semibold">
+              <span className="px-2 py-0.5 rounded bg-[#E2E8F0] text-[#0F172A] text-[11px] font-semibold">
                 {currentQuestion?.question_type === 'NUMERICAL'
                   ? 'Numerical Value Answer'
                   : currentQuestion?.question_type === 'SINGLE_DIGIT'
@@ -906,25 +933,25 @@ export const ExamCBTPage: React.FC = () => {
                   : 'Single Correct Option'}
               </span>
             </div>
-            <div className="flex items-center gap-3 text-slate-600 font-semibold text-[11px]">
-              <span className="text-emerald-600 font-bold">
+            <div className="flex items-center gap-3 font-mono font-bold text-[11px]">
+              <span className="text-[#16A34A]">
                 Marks: +{currentQuestion?.positive_marks || 4.0}
               </span>
-              <span className="text-rose-600 font-bold">
+              <span className="text-[#DC2626]">
                 Negative: -{currentQuestion?.negative_marks || 1.0}
               </span>
             </div>
           </div>
 
           {/* Question Body Scroll Area */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
             {currentQuestion ? (
               <>
                 {/* Question Text with Math/LaTeX Rendering */}
-                <div className="text-sm font-medium text-slate-800 leading-relaxed bg-slate-50/50 p-4 rounded-xl border border-slate-200">
+                <div className="text-sm font-medium text-[#0F172A] leading-relaxed bg-[#F8FAFC] p-4 rounded-xl border border-[#CBD5E1]">
                   <MathRenderer content={currentQuestion.content_text} />
                   {currentQuestion.image_url && (
-                    <div className="mt-4 max-w-lg rounded-xl overflow-hidden border border-slate-200 bg-white">
+                    <div className="mt-4 max-w-lg rounded-xl overflow-hidden border border-[#CBD5E1] bg-[#FFFFFF]">
                       <img
                         src={currentQuestion.image_url}
                         data-raw={
@@ -934,7 +961,7 @@ export const ExamCBTPage: React.FC = () => {
                         alt="Question Diagram"
                         className="w-full object-contain max-h-72"
                       />
-                      <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                      <div className="px-3 py-1.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-end">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -947,7 +974,7 @@ export const ExamCBTPage: React.FC = () => {
                               currentQuestion.image_url;
                             if (rawUrl) setFullImageUrl(rawUrl);
                           }}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                         >
                           <Maximize className="w-3.5 h-3.5" />
                           View in full
@@ -1094,11 +1121,11 @@ export const ExamCBTPage: React.FC = () => {
                           onClick={() => handleOptionSelect(opt.key)}
                           className={`w-full text-left flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all font-semibold text-sm select-none ${
                             isSelected
-                              ? 'border-[#2d8df1] bg-[#2d8df1]/10 text-primary-700 shadow-xs'
-                              : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/80 text-slate-700'
+                              ? 'border-[#2563EB] bg-[#EFF6FF] text-[#0F172A]'
+                              : 'border-[#CBD5E1] hover:border-slate-400 hover:bg-[#F8FAFC] text-[#0F172A]'
                           }`}
                         >
-                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? 'border-[#2d8df1] bg-[#2d8df1]' : 'border-slate-300'}`}>
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? 'border-[#2563EB] bg-[#2563EB]' : 'border-[#CBD5E1]'}`}>
                             {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                           </div>
                           {opt.label}
@@ -1108,7 +1135,7 @@ export const ExamCBTPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="space-y-3 max-w-2xl">
-                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    <div className="text-xs font-bold text-[#475569] uppercase tracking-wider">
                       {currentQuestion.question_type === 'MCQ_MULTI'
                         ? 'Select all correct options:'
                         : 'Select one option:'}
@@ -1122,15 +1149,15 @@ export const ExamCBTPage: React.FC = () => {
                           onClick={() => handleOptionSelect(opt.key)}
                           className={`w-full text-left flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all select-none ${
                             isSelected
-                              ? 'border-[#2d8df1] bg-[#2d8df1]/10 text-slate-900 shadow-xs'
-                              : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/80 text-slate-700'
+                              ? 'border-[#2563EB] bg-[#EFF6FF] text-[#0F172A]'
+                              : 'border-[#CBD5E1] hover:border-slate-400 hover:bg-[#F8FAFC] text-[#0F172A]'
                           }`}
                         >
                           <div
-                            className={`w-5 h-5 ${currentQuestion.question_type === 'MCQ_MULTI' ? 'rounded-sm' : 'rounded-full'} flex items-center justify-center font-bold text-xs mt-0.5 flex-shrink-0 transition-colors ${
+                            className={`w-5 h-5 ${currentQuestion.question_type === 'MCQ_MULTI' ? 'rounded-sm' : 'rounded-full'} flex items-center justify-center font-mono font-bold text-xs mt-0.5 flex-shrink-0 transition-colors ${
                               isSelected
-                                ? 'bg-[#2d8df1] text-white ring-2 ring-[#2d8df1]/30'
-                                : 'border border-slate-300 text-slate-600 bg-white'
+                                ? 'bg-[#2563EB] text-white ring-2 ring-[#2563EB]/30'
+                                : 'border border-[#CBD5E1] text-[#475569] bg-white'
                             }`}
                           >
                             {opt.key}
@@ -1145,18 +1172,18 @@ export const ExamCBTPage: React.FC = () => {
                 )}
               </>
             ) : (
-              <div className="text-center py-12 text-slate-400 text-xs">No question selected</div>
+              <div className="text-center py-12 text-[#475569] text-xs">No question selected</div>
             )}
           </div>
 
           {/* 4. BOTTOM ACTION BAR */}
-          <footer className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between z-10">
+          <footer className="px-6 py-3 border-t border-[#CBD5E1] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2 z-10">
             {/* Left Actions: Review & Clear */}
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleMarkForReviewAndNext}
-                className="px-3.5 py-2 rounded-xl border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
+                className="px-3.5 py-2 rounded-lg border border-[#7C3AED]/40 bg-[#7C3AED]/10 hover:bg-[#7C3AED]/20 text-[#7C3AED] font-bold text-xs flex items-center gap-1.5 transition-colors"
               >
                 <Bookmark className="w-3.5 h-3.5" />
                 <span>Mark for Review & Next</span>
@@ -1165,7 +1192,7 @@ export const ExamCBTPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClearResponse}
-                className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
+                className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-100 text-[#0F172A] font-semibold text-xs flex items-center gap-1.5 transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Clear Response</span>
@@ -1178,7 +1205,7 @@ export const ExamCBTPage: React.FC = () => {
                 type="button"
                 onClick={moveToPreviousQuestion}
                 disabled={activeQuestionIndex === 0 && activeSectionIndex === 0}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
+                className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-[#0F172A] font-bold text-xs flex items-center gap-1.5 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Previous</span>
@@ -1187,7 +1214,7 @@ export const ExamCBTPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSaveAndNext}
-                className="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+                className="px-5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs flex items-center gap-1.5 transition-colors"
               >
                 <span>Save & Next</span>
                 <ChevronRight className="w-4 h-4" />
@@ -1237,29 +1264,31 @@ export const ExamCBTPage: React.FC = () => {
         )}
       </div>
 
-            {/* VIRTUAL CALCULATOR POPUP */}
+      {/* VIRTUAL CALCULATOR POPUP */}
       {showCalculator && (
-        <div className="fixed bottom-20 right-8 z-50 w-72 bg-white rounded-2xl shadow-2xl border border-slate-300 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          <div className="flex items-center justify-between px-4 py-2.5 bg-slate-800 text-white select-none">
+        <div className="fixed bottom-20 right-8 z-50 w-72 bg-[#FFFFFF] rounded-xl shadow-2xl border border-[#CBD5E1] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-[#0F172A] text-white select-none">
             <span className="text-xs font-bold tracking-wider uppercase flex items-center gap-1.5">
-              <span>🧮</span> Scientific Calculator
+              <Calculator className="w-3.5 h-3.5 text-[#60A5FA]" /> Scientific Calculator
             </span>
             <button
+              type="button"
               onClick={() => setShowCalculator(false)}
               className="text-slate-400 hover:text-white text-sm font-bold p-1"
             >
               ✕
             </button>
           </div>
-          <div className="p-3 bg-slate-900">
-            <div className="bg-slate-950 rounded-xl px-3 py-2 text-right text-white font-mono text-xl tracking-wider overflow-x-auto min-h-[44px] flex items-center justify-end">
+          <div className="p-3 bg-[#0F172A]">
+            <div className="bg-slate-950 rounded-lg border border-slate-800 px-3 py-2 text-right text-white font-mono text-xl tracking-wider overflow-x-auto min-h-[44px] flex items-center justify-end">
               {calcDisplay}
             </div>
           </div>
-          <div className="p-3 grid grid-cols-4 gap-2 bg-slate-100 select-none">
+          <div className="p-3 grid grid-cols-4 gap-2 bg-[#F1F5F9] select-none">
             {["C", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "-", "1", "2", "3", "+", "0", ".", "⌫", "="].map((btn) => (
               <button
                 key={btn}
+                type="button"
                 onClick={() => {
                   if (btn === "C") {
                     setCalcDisplay("0");
@@ -1298,12 +1327,12 @@ export const ExamCBTPage: React.FC = () => {
                     }
                   }
                 }}
-                className={`py-2 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-xs ${
+                className={`py-2 rounded-lg text-xs font-mono font-bold transition-all active:scale-95 ${
                   ["+", "-", "×", "÷", "="].includes(btn)
-                    ? "bg-primary-600 text-white hover:bg-primary-700"
+                    ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
                     : btn === "C"
-                    ? "bg-rose-500 text-white hover:bg-rose-600"
-                    : "bg-white text-slate-800 hover:bg-slate-200 border border-slate-200"
+                    ? "bg-[#DC2626] text-white hover:bg-[#B91C1C]"
+                    : "bg-[#FFFFFF] text-[#0F172A] hover:bg-slate-200 border border-[#CBD5E1]"
                 }`}
               >
                 {btn}
@@ -1395,24 +1424,27 @@ export const ExamCBTPage: React.FC = () => {
       {/* 8. UPLOAD PENDING OFFLINE LOCK OVERLAY */}
       {isUploadPending && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/85 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="upload-pending-title"
         >
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-200 text-center space-y-4">
-            <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
-              {isOnline ? <Wifi className="w-8 h-8" /> : <WifiOff className="w-8 h-8" />}
+          <div className="bg-[#FFFFFF] rounded-xl max-w-md w-full p-6 shadow-2xl border-2 border-[#D97706] text-center space-y-4">
+            <div className="w-14 h-14 rounded-full bg-[#D97706]/15 text-[#D97706] mx-auto flex items-center justify-center border border-[#D97706]/30">
+              {isOnline ? <Wifi className="w-7 h-7" /> : <WifiOff className="w-7 h-7" />}
             </div>
             <div>
-              <h3 id="upload-pending-title" className="text-base font-extrabold text-slate-900">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#D97706]/15 text-[#D97706] border border-[#D97706]/30 mb-2">
+                Upload Pending
+              </span>
+              <h3 id="upload-pending-title" className="text-base font-extrabold text-[#0F172A]">
                 Upload Pending — Connect to the internet to complete upload
               </h3>
-              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                Your examination session has ended and all answers are securely encrypted on this device. They will be uploaded automatically as soon as internet connectivity is restored.
+              <p className="text-xs text-[#475569] mt-2 leading-relaxed">
+                Your examination session has ended. Answers are saved encrypted on this device and will be uploaded automatically as soon as internet connectivity is restored.
               </p>
             </div>
-            <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+            <div className="px-3 py-2 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] text-xs font-mono font-semibold text-[#0F172A]">
               {isOnline
                 ? 'Connection detected — uploading your responses now...'
                 : 'Waiting for internet connection...'}
@@ -1421,7 +1453,7 @@ export const ExamCBTPage: React.FC = () => {
               type="button"
               onClick={() => void syncNow()}
               disabled={!isOnline || isSubmitting}
-              className="w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-bold text-xs transition-colors shadow-sm"
+              className="w-full py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white font-bold text-xs transition-colors"
             >
               {isSubmitting ? 'Uploading...' : 'Retry Upload Now'}
             </button>

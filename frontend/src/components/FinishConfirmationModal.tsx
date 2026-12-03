@@ -102,17 +102,17 @@ export const FinishConfirmationModal: React.FC<FinishConfirmationModalProps> = (
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col focus:outline-none"
+        className="bg-[#FFFFFF] rounded-xl max-w-2xl w-full shadow-2xl border border-[#CBD5E1] overflow-hidden flex flex-col focus:outline-none"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between bg-[#0F172A] text-white">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+            <div className="w-9 h-9 rounded-lg bg-[#D97706]/20 border border-[#D97706]/40 flex items-center justify-center text-[#FBBF24]">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h3 id={titleId} className="text-base font-bold text-slate-800">Submit Examination</h3>
-              <p id={descId} className="text-xs text-slate-500">Review your attempt summary before final submission</p>
+              <h3 id={titleId} className="text-base font-bold text-white">Summary of Attempt</h3>
+              <p id={descId} className="text-xs text-slate-300">Review your attempt summary before final submission</p>
             </div>
           </div>
           <button
@@ -120,7 +120,7 @@ export const FinishConfirmationModal: React.FC<FinishConfirmationModalProps> = (
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Close submission confirmation"
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -128,61 +128,61 @@ export const FinishConfirmationModal: React.FC<FinishConfirmationModalProps> = (
 
         {/* Content */}
         <div className="p-6 overflow-y-auto max-h-[70vh]">
-          <div className="border border-slate-200 rounded-xl overflow-hidden mb-5">
+          <div className="border border-[#CBD5E1] rounded-xl overflow-hidden mb-5">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-[#0F172A] font-bold">
                   <th className="py-2.5 px-3">Section</th>
                   <th className="py-2.5 px-2 text-center">Total</th>
-                  <th className="py-2.5 px-2 text-center text-[#22C969]">Answered</th>
-                  <th className="py-2.5 px-2 text-center text-[#FF614D]">Not Ans</th>
-                  <th className="py-2.5 px-2 text-center text-[#9967ff]">Marked</th>
-                  <th className="py-2.5 px-2 text-center text-purple-700">Ans & Marked</th>
-                  <th className="py-2.5 px-2 text-center text-slate-500">Not Visited</th>
+                  <th className="py-2.5 px-2 text-center text-[#16A34A]">Answered</th>
+                  <th className="py-2.5 px-2 text-center text-[#DC2626]">Not Ans</th>
+                  <th className="py-2.5 px-2 text-center text-[#7C3AED]">Marked</th>
+                  <th className="py-2.5 px-2 text-center text-[#7C3AED]">Ans & Marked</th>
+                  <th className="py-2.5 px-2 text-center text-[#475569]">Not Visited</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 font-medium">
+              <tbody className="divide-y divide-[#CBD5E1] font-medium">
                 {sectionSummaries.map((s, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/80">
-                    <td className="py-2.5 px-3 font-semibold text-slate-800">{s.sectionTitle}</td>
-                    <td className="py-2.5 px-2 text-center font-bold">{s.total}</td>
-                    <td className="py-2.5 px-2 text-center font-semibold text-emerald-600 bg-emerald-50/30">
+                  <tr key={idx} className="hover:bg-[#F8FAFC]">
+                    <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{s.sectionTitle}</td>
+                    <td className="py-2.5 px-2 text-center font-mono font-bold text-[#0F172A]">{s.total}</td>
+                    <td className="py-2.5 px-2 text-center font-mono font-semibold text-[#16A34A] bg-[#16A34A]/5">
                       {s.answered}
                     </td>
-                    <td className="py-2.5 px-2 text-center font-semibold text-rose-600 bg-rose-50/30">
+                    <td className="py-2.5 px-2 text-center font-mono font-semibold text-[#DC2626] bg-[#DC2626]/5">
                       {s.notAnswered}
                     </td>
-                    <td className="py-2.5 px-2 text-center font-semibold text-purple-600">
+                    <td className="py-2.5 px-2 text-center font-mono font-semibold text-[#7C3AED]">
                       {s.marked}
                     </td>
-                    <td className="py-2.5 px-2 text-center font-semibold text-purple-700">
+                    <td className="py-2.5 px-2 text-center font-mono font-semibold text-[#7C3AED]">
                       {s.answeredMarked}
                     </td>
-                    <td className="py-2.5 px-2 text-center text-slate-500">
+                    <td className="py-2.5 px-2 text-center font-mono text-[#475569]">
                       {s.notVisited}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900">
+                <tr className="bg-[#F1F5F9] font-bold border-t-2 border-[#CBD5E1] text-[#0F172A]">
                   <td className="py-3 px-3">Overall Total</td>
-                  <td className="py-3 px-2 text-center">{totals.total}</td>
-                  <td className="py-3 px-2 text-center text-emerald-700">{totals.answered}</td>
-                  <td className="py-3 px-2 text-center text-rose-700">{totals.notAnswered}</td>
-                  <td className="py-3 px-2 text-center text-purple-700">{totals.marked}</td>
-                  <td className="py-3 px-2 text-center text-purple-900">{totals.answeredMarked}</td>
-                  <td className="py-3 px-2 text-center text-slate-600">{totals.notVisited}</td>
+                  <td className="py-3 px-2 text-center font-mono">{totals.total}</td>
+                  <td className="py-3 px-2 text-center font-mono text-[#16A34A]">{totals.answered}</td>
+                  <td className="py-3 px-2 text-center font-mono text-[#DC2626]">{totals.notAnswered}</td>
+                  <td className="py-3 px-2 text-center font-mono text-[#7C3AED]">{totals.marked}</td>
+                  <td className="py-3 px-2 text-center font-mono text-[#7C3AED]">{totals.answeredMarked}</td>
+                  <td className="py-3 px-2 text-center font-mono text-[#475569]">{totals.notVisited}</td>
                 </tr>
               </tfoot>
             </table>
           </div>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 text-amber-900 text-xs leading-relaxed">
-            <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-600 mt-0.5" />
+          <div className="bg-[#D97706]/10 border border-[#D97706]/30 rounded-xl p-4 flex gap-3 text-[#0F172A] text-xs leading-relaxed">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0 text-[#D97706] mt-0.5" />
             <div>
               <span className="font-bold">Are you sure you want to submit your examination?</span>
-              <p className="mt-1 text-amber-800">
+              <p className="mt-1 text-[#475569]">
                 Once submitted, you will not be able to change your answers or re-enter this test. Your answers will be submitted for scoring.
               </p>
             </div>
@@ -190,13 +190,13 @@ export const FinishConfirmationModal: React.FC<FinishConfirmationModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+        <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] flex items-center justify-end gap-3">
           <button
             ref={cancelButtonRef}
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-colors disabled:opacity-50"
+            className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-semibold hover:bg-slate-100 transition-colors disabled:opacity-50"
           >
             Return to Exam
           </button>
@@ -204,7 +204,7 @@ export const FinishConfirmationModal: React.FC<FinishConfirmationModalProps> = (
             type="button"
             disabled={isSubmitting}
             onClick={onConfirmSubmit}
-            className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+            className="px-5 py-2 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors flex items-center gap-1.5 disabled:opacity-50"
           >
             {isSubmitting ? (
               <>

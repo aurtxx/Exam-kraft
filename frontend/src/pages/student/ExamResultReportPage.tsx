@@ -121,32 +121,32 @@ export const ExamResultReportPage: React.FC = () => {
     switch (outcome) {
       case 'CORRECT':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30">
             <CheckCircle2 className="w-3.5 h-3.5" /> Correct
           </span>
         );
       case 'PARTIAL':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#D97706]/10 text-[#D97706] border border-[#D97706]/30">
             <Sparkles className="w-3.5 h-3.5" /> Partial Credit
           </span>
         );
       case 'INCORRECT':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30">
             <XCircle className="w-3.5 h-3.5" /> Incorrect
           </span>
         );
       case 'CANCELLED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 border border-purple-300">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#7C3AED]/10 text-[#7C3AED] border border-[#7C3AED]/30">
             <Award className="w-3.5 h-3.5" /> Cancelled (Bonus)
           </span>
         );
       case 'UNANSWERED':
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E2E8F0] text-[#475569] border border-[#CBD5E1]">
             <MinusCircle className="w-3.5 h-3.5" /> Unattempted
           </span>
         );
@@ -155,26 +155,26 @@ export const ExamResultReportPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4" />
-        <h2 className="text-xl font-bold text-slate-800">Generating Performance Report...</h2>
-        <p className="text-sm text-slate-500 mt-1">Evaluating marking scheme, calculating cohort percentiles and rankings.</p>
+      <div className="min-h-screen bg-[#F1F5F9] flex flex-col items-center justify-center p-6 font-sans">
+        <div className="w-12 h-12 border-4 border-[#2563EB] border-t-transparent rounded-full animate-spin mb-4" />
+        <h2 className="text-xl font-bold text-[#0F172A]">Generating Performance Report...</h2>
+        <p className="text-sm text-[#475569] mt-1">Evaluating marking scheme, calculating cohort percentiles and rankings.</p>
       </div>
     );
   }
 
   if (error || !reportData || !report) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
-          <div className="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="min-h-screen bg-[#F1F5F9] flex flex-col items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-8 text-center">
+          <div className="w-14 h-14 bg-[#DC2626]/10 text-[#DC2626] rounded-full flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Report Not Available</h2>
-          <p className="text-sm text-slate-600 mb-6">{error || 'Unable to retrieve exam evaluation.'}</p>
+          <h2 className="text-xl font-bold text-[#0F172A] mb-2">Report Not Available</h2>
+          <p className="text-sm text-[#475569] mb-6">{error || 'Unable to retrieve exam evaluation.'}</p>
           <button
             onClick={() => navigate(dashboardPath)}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-medium text-sm transition"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white font-medium text-sm transition"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
           </button>
@@ -186,40 +186,40 @@ export const ExamResultReportPage: React.FC = () => {
   const isPassed = report.passed ?? (report.score_percentage >= 40);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-16">
-      {/* Top Navigation Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-[#F1F5F9] text-[#0F172A] pb-16 font-sans">
+      {/* Top Command Bar */}
+      <header className="bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(dashboardPath))}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
+              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition"
               title="Go back"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900 leading-tight">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-white leading-tight truncate">
                 {reportData.exam_name || 'Examination Performance Report'}
               </h1>
-              <p className="text-xs text-slate-500">
-                Candidate: <span className="font-semibold text-slate-700">{report.candidate_name || 'Student'}</span> • Attempt #{report.attempt_id.slice(0, 8)}
+              <p className="text-xs text-slate-300 truncate">
+                Candidate: <span className="font-semibold text-white">{report.candidate_name || 'Student'}</span> • <span className="font-mono">Attempt #{report.attempt_id.slice(0, 8)}</span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 flex-shrink-0">
             {reportData.result?.id && (
               <button
                 onClick={handleDownloadCsv}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition"
               >
                 <Download className="w-4 h-4" /> Export CSV
               </button>
             )}
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold transition"
             >
               Print Report
             </button>
@@ -228,17 +228,15 @@ export const ExamResultReportPage: React.FC = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        {/* Candidate Scorecard Summary Banner */}
-        <section className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
-          <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-center">
-            {/* Score & Percentage */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15">
-              <span className="text-xs font-medium text-slate-300 uppercase tracking-wider block mb-1">
+        {/* Candidate Scorecard 3-Metric Result Hero + Outcome */}
+        <section className="bg-[#0F172A] text-white rounded-xl border border-slate-800 p-6 sm:p-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            {/* Total Score */}
+            <div className="bg-slate-800/70 rounded-xl p-5 border border-slate-700">
+              <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider block mb-1">
                 Total Score
               </span>
-              <div className="flex items-baseline gap-2">
+              <div className="flex items-baseline gap-2 font-mono tabular-nums">
                 <span className="text-4xl font-extrabold text-white">
                   {report.total_score}
                 </span>
@@ -248,37 +246,21 @@ export const ExamResultReportPage: React.FC = () => {
               </div>
               <div className="mt-3 flex items-center justify-between text-xs">
                 <span className="text-slate-300">Score Percentage:</span>
-                <span className="font-bold text-emerald-400 text-sm">
+                <span className="font-mono font-bold text-[#4ADE80] text-sm">
                   {report.score_percentage.toFixed(2)}%
                 </span>
               </div>
             </div>
 
-            {/* Cohort Rank */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-medium text-slate-300 uppercase tracking-wider">
-                  Cohort Rank
-                </span>
-                <Trophy className="w-5 h-5 text-amber-400" />
-              </div>
-              <div className="text-4xl font-extrabold text-amber-300">
-                {report.rank !== null && report.rank !== undefined ? `#${report.rank}` : 'N/A'}
-              </div>
-              <p className="mt-3 text-xs text-slate-300">
-                Official deterministic tie-break rank
-              </p>
-            </div>
-
             {/* Percentile */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15">
+            <div className="bg-slate-800/70 rounded-xl p-5 border border-slate-700">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
                   Percentile
                 </span>
-                <BarChart3 className="w-5 h-5 text-cyan-400" />
+                <BarChart3 className="w-5 h-5 text-[#60A5FA]" />
               </div>
-              <div className="text-4xl font-extrabold text-cyan-300">
+              <div className="text-4xl font-extrabold font-mono tabular-nums text-[#60A5FA]">
                 {report.percentile !== null && report.percentile !== undefined
                   ? `${report.percentile.toFixed(3)}%`
                   : 'N/A'}
@@ -288,42 +270,45 @@ export const ExamResultReportPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Status & Penalty */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15">
-              <span className="text-xs font-medium text-slate-300 uppercase tracking-wider block mb-2">
-                Assessment Outcome
-              </span>
-              <div>
+            {/* Cohort Rank */}
+            <div className="bg-slate-800/70 rounded-xl p-5 border border-slate-700">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                  Cohort Rank
+                </span>
+                <Trophy className="w-5 h-5 text-[#FBBF24]" />
+              </div>
+              <div className="text-4xl font-extrabold font-mono tabular-nums text-[#FBBF24]">
+                {report.rank !== null && report.rank !== undefined ? `#${report.rank}` : 'N/A'}
+              </div>
+              <div className="mt-3 flex items-center justify-between text-xs">
                 {isPassed ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    <CheckCircle2 className="w-4 h-4" /> PASSED
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#16A34A]/20 text-[#4ADE80] border border-[#16A34A]/40">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> PASSED
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                    <XCircle className="w-4 h-4" /> NEEDS REVIEW
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#DC2626]/20 text-[#FCA5A5] border border-[#DC2626]/40">
+                    <XCircle className="w-3.5 h-3.5" /> NEEDS REVIEW
                   </span>
                 )}
-              </div>
-              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
-                <span>Negative Deduction:</span>
-                <span className="font-semibold text-rose-300">-{report.penalty} pts</span>
+                <span className="font-mono font-semibold text-[#FCA5A5]">-{report.penalty} pts</span>
               </div>
             </div>
           </div>
 
           {/* Quick Metrics Strip */}
-          <div className="mt-6 pt-6 border-t border-white/15 grid grid-cols-3 gap-4 text-center">
-            <div className="bg-white/5 rounded-xl py-2 px-3">
-              <span className="text-xs text-slate-400 block">Correct Answers</span>
-              <span className="text-lg font-bold text-emerald-400">{report.total_correct}</span>
+          <div className="mt-6 pt-6 border-t border-slate-800 grid grid-cols-3 gap-4 text-center">
+            <div className="bg-slate-800/50 rounded-lg py-2.5 px-3 border border-slate-700/60">
+              <span className="text-xs text-slate-300 block">Correct Answers</span>
+              <span className="text-lg font-mono font-bold text-[#4ADE80]">{report.total_correct}</span>
             </div>
-            <div className="bg-white/5 rounded-xl py-2 px-3">
-              <span className="text-xs text-slate-400 block">Incorrect Answers</span>
-              <span className="text-lg font-bold text-rose-400">{report.total_incorrect}</span>
+            <div className="bg-slate-800/50 rounded-lg py-2.5 px-3 border border-slate-700/60">
+              <span className="text-xs text-slate-300 block">Incorrect Answers</span>
+              <span className="text-lg font-mono font-bold text-[#FCA5A5]">{report.total_incorrect}</span>
             </div>
-            <div className="bg-white/5 rounded-xl py-2 px-3">
-              <span className="text-xs text-slate-400 block">Unattempted</span>
-              <span className="text-lg font-bold text-slate-300">{report.total_unanswered}</span>
+            <div className="bg-slate-800/50 rounded-lg py-2.5 px-3 border border-slate-700/60">
+              <span className="text-xs text-slate-300 block">Unattempted</span>
+              <span className="text-lg font-mono font-bold text-slate-200">{report.total_unanswered}</span>
             </div>
           </div>
         </section>
@@ -331,8 +316,8 @@ export const ExamResultReportPage: React.FC = () => {
         {/* Section-wise Performance Cards */}
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-indigo-600" />
+            <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-[#2563EB]" />
               Section Breakdown & Accuracy
             </h2>
           </div>
@@ -346,28 +331,28 @@ export const ExamResultReportPage: React.FC = () => {
                 return (
                   <div
                     key={sec.title || idx}
-                    className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition"
+                    className="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-5"
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-bold text-slate-900 text-base">{sec.title}</h3>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      <h3 className="font-bold text-[#0F172A] text-base">{sec.title}</h3>
+                      <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-[#EFF6FF] text-[#2563EB] border border-[#2563EB]/30">
                         Section #{sec.order}
                       </span>
                     </div>
 
                     <div className="flex items-baseline justify-between mb-2">
-                      <span className="text-2xl font-extrabold text-slate-900">
-                        {secScore} <span className="text-sm font-normal text-slate-500">/ {secMax}</span>
+                      <span className="text-2xl font-mono font-extrabold text-[#0F172A]">
+                        {secScore} <span className="text-sm font-normal text-[#475569]">/ {secMax}</span>
                       </span>
-                      <span className={`text-sm font-bold ${pct >= 50 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      <span className={`text-sm font-mono font-bold ${pct >= 50 ? 'text-[#16A34A]' : 'text-[#D97706]'}`}>
                         {pct}% Accuracy
                       </span>
                     </div>
 
-                    <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                    <div className="w-full bg-[#E2E8F0] rounded-full h-2.5 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
-                          pct >= 70 ? 'bg-emerald-500' : pct >= 40 ? 'bg-indigo-600' : 'bg-rose-500'
+                          pct >= 70 ? 'bg-[#16A34A]' : pct >= 40 ? 'bg-[#2563EB]' : 'bg-[#DC2626]'
                         }`}
                         style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                       />
@@ -376,7 +361,7 @@ export const ExamResultReportPage: React.FC = () => {
                 );
               })
             ) : (
-              <div className="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+              <div className="col-span-full bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-8 text-center text-[#475569]">
                 No section details configured for this examination.
               </div>
             )}
@@ -384,11 +369,11 @@ export const ExamResultReportPage: React.FC = () => {
         </section>
 
         {/* Detailed Question Review Pane */}
-        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+        <section className="bg-[#FFFFFF] rounded-xl border border-[#CBD5E1] p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-[#CBD5E1]">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Question-by-Question Review</h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <h2 className="text-xl font-bold text-[#0F172A]">Question-by-Question Review</h2>
+              <p className="text-xs text-[#475569] mt-1">
                 Showing {filteredReviews.length} of {reviews.length} total questions
               </p>
             </div>
@@ -397,13 +382,13 @@ export const ExamResultReportPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               {/* Section Filter */}
               {sectionTitles.length > 1 && (
-                <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl p-1 text-xs">
+                <div className="flex items-center gap-1.5 bg-[#F1F5F9] border border-[#CBD5E1] rounded-lg p-1 text-xs">
                   <button
                     onClick={() => setSelectedSection('ALL')}
-                    className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                    className={`px-3 py-1.5 rounded-md font-medium transition ${
                       selectedSection === 'ALL'
-                        ? 'bg-white text-slate-900 shadow-sm font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#2563EB] text-white font-semibold'
+                        : 'text-[#475569] hover:text-[#0F172A]'
                     }`}
                   >
                     All Sections
@@ -412,10 +397,10 @@ export const ExamResultReportPage: React.FC = () => {
                     <button
                       key={title}
                       onClick={() => setSelectedSection(title)}
-                      className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                      className={`px-3 py-1.5 rounded-md font-medium transition ${
                         selectedSection === title
-                          ? 'bg-white text-slate-900 shadow-sm font-semibold'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-[#2563EB] text-white font-semibold'
+                          : 'text-[#475569] hover:text-[#0F172A]'
                       }`}
                     >
                       {title}
@@ -425,15 +410,15 @@ export const ExamResultReportPage: React.FC = () => {
               )}
 
               {/* Outcome Filter */}
-              <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl p-1 text-xs">
+              <div className="flex items-center gap-1.5 bg-[#F1F5F9] border border-[#CBD5E1] rounded-lg p-1 text-xs">
                 {(['ALL', 'CORRECT', 'PARTIAL', 'INCORRECT', 'UNANSWERED'] as const).map((outc) => (
                   <button
                     key={outc}
                     onClick={() => setSelectedOutcome(outc)}
-                    className={`px-2.5 py-1.5 rounded-lg font-medium transition ${
+                    className={`px-2.5 py-1.5 rounded-md font-medium transition ${
                       selectedOutcome === outc
-                        ? 'bg-white text-slate-900 shadow-sm font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#0F172A] text-white font-semibold'
+                        : 'text-[#475569] hover:text-[#0F172A]'
                     }`}
                   >
                     {outc === 'ALL' ? 'All Outcomes' : outc.charAt(0) + outc.slice(1).toLowerCase()}
@@ -444,7 +429,7 @@ export const ExamResultReportPage: React.FC = () => {
           </div>
 
           {/* Question List */}
-          <div className="divide-y divide-slate-100 mt-6 space-y-6">
+          <div className="divide-y divide-[#CBD5E1] mt-6 space-y-6">
             {filteredReviews.length > 0 ? (
               filteredReviews.map((rev, index) => {
                 const marksAwarded = Number(rev.marks_awarded ?? rev.marks ?? 0);
@@ -455,12 +440,12 @@ export const ExamResultReportPage: React.FC = () => {
                   <div key={rev.question_id || index} className="pt-6 first:pt-0">
                     <div className="flex items-start justify-between gap-4 mb-3">
                       <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] font-mono font-bold text-sm flex items-center justify-center">
                           {index + 1}
                         </span>
                         {getOutcomeBadge(rev.outcome)}
                         {rev.section && (
-                          <span className="text-xs text-slate-400 font-medium">
+                          <span className="text-xs text-[#475569] font-medium">
                             • Section: {rev.section}
                           </span>
                         )}
@@ -468,18 +453,18 @@ export const ExamResultReportPage: React.FC = () => {
 
                       <div className="flex items-center gap-3 text-xs">
                         <div
-                          className={`font-bold px-2.5 py-1 rounded-lg ${
+                          className={`font-mono font-bold px-2.5 py-1 rounded-lg ${
                             isPositive
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              ? 'bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30'
                               : isNegative
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : 'bg-slate-50 text-slate-600 border border-slate-200'
+                              ? 'bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30'
+                              : 'bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1]'
                           }`}
                         >
                           {isPositive ? `+${marksAwarded.toFixed(2)}` : marksAwarded.toFixed(2)} marks
                         </div>
                         {rev.time_spent_seconds !== undefined && (
-                          <span className="flex items-center gap-1 text-slate-400 font-mono">
+                          <span className="flex items-center gap-1 text-[#475569] font-mono">
                             <Clock className="w-3.5 h-3.5" /> {rev.time_spent_seconds}s
                           </span>
                         )}
@@ -487,7 +472,7 @@ export const ExamResultReportPage: React.FC = () => {
                     </div>
 
                     {/* Question Content */}
-                    <div className="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 mb-4 text-sm font-medium">
+                    <div className="bg-[#F8FAFC] rounded-xl p-4 sm:p-5 border border-[#CBD5E1] mb-4 text-sm font-medium text-[#0F172A]">
                       <MathRenderer content={rev.question_text || rev.content_text || `Question ${index + 1}`} />
                     </div>
 
@@ -495,8 +480,8 @@ export const ExamResultReportPage: React.FC = () => {
                     <div className="space-y-2 mb-4">
                       {rev.selected_options && rev.selected_options.length > 0 && (
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-semibold text-slate-600">Your Chosen Option(s):</span>
-                          <span className="px-2 py-0.5 rounded font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <span className="font-semibold text-[#475569]">Your Chosen Option(s):</span>
+                          <span className="px-2 py-0.5 rounded font-mono font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#2563EB]/30">
                             {rev.selected_options.join(', ')}
                           </span>
                         </div>
@@ -504,8 +489,8 @@ export const ExamResultReportPage: React.FC = () => {
 
                       {rev.submitted_value && (
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-semibold text-slate-600">Your Submitted Value:</span>
-                          <span className="px-2 py-0.5 rounded font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <span className="font-semibold text-[#475569]">Your Submitted Value:</span>
+                          <span className="px-2 py-0.5 rounded font-mono font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#2563EB]/30">
                             {rev.submitted_value}
                           </span>
                         </div>
@@ -514,13 +499,13 @@ export const ExamResultReportPage: React.FC = () => {
                       {/* Correct Answer (if revealed under policy) */}
                       {rev.answer && rev.answer.length > 0 ? (
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-semibold text-emerald-700">Authoritative Answer:</span>
-                          <span className="px-2 py-0.5 rounded font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                          <span className="font-semibold text-[#16A34A]">Authoritative Answer:</span>
+                          <span className="px-2 py-0.5 rounded font-mono font-bold bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30">
                             {rev.answer.join(', ')}
                           </span>
                         </div>
                       ) : (
-                        <div className="text-xs text-slate-400 italic">
+                        <div className="text-xs text-[#475569] italic">
                           Detailed answers and explanations are protected by examination reveal policy.
                         </div>
                       )}
@@ -528,11 +513,11 @@ export const ExamResultReportPage: React.FC = () => {
 
                     {/* Explanation */}
                     {rev.explanation && (
-                      <div className="bg-indigo-50/60 rounded-xl p-4 border border-indigo-100 text-xs">
-                        <div className="font-bold text-indigo-900 mb-1 flex items-center gap-1.5">
-                          <HelpCircle className="w-3.5 h-3.5" /> Solution & Explanation:
+                      <div className="bg-[#EFF6FF] rounded-xl p-4 border border-[#2563EB]/25 text-xs">
+                        <div className="font-bold text-[#0F172A] mb-1 flex items-center gap-1.5">
+                          <HelpCircle className="w-3.5 h-3.5 text-[#2563EB]" /> Solution & Explanation:
                         </div>
-                        <div className="text-indigo-950/80">
+                        <div className="text-[#0F172A]/85">
                           <MathRenderer content={rev.explanation} />
                         </div>
                       </div>
@@ -541,7 +526,7 @@ export const ExamResultReportPage: React.FC = () => {
                 );
               })
             ) : (
-              <div className="py-12 text-center text-slate-500">
+              <div className="py-12 text-center text-[#475569]">
                 No questions match the selected filter criteria.
               </div>
             )}
