@@ -182,7 +182,7 @@ export const BatchAnalyticsPage: React.FC = () => {
           <p className="text-sm text-slate-600 mb-6">{error || 'No evaluation data found for this examination.'}</p>
           <div className="flex gap-3">
             <button
-              onClick={() => navigate('/staff/exams')}
+              onClick={() => navigate('/admin-portal/exams')}
               className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition"
             >
               Back to Exams
@@ -206,7 +206,7 @@ export const BatchAnalyticsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/staff/exams')}
+            onClick={() => navigate('/admin-portal/exams')}
             className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -477,7 +477,7 @@ export const BatchAnalyticsPage: React.FC = () => {
                     </td>
                     <td className="py-4 px-6 text-right">
                       <button
-                        onClick={() => navigate(`/staff/attempts/${cand.attempt_id}/report`)}
+                        onClick={() => navigate(`/admin-portal/attempts/${cand.attempt_id}/report`)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
                         title="View Detailed Student Report"
                       >

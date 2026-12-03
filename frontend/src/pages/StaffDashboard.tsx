@@ -94,11 +94,11 @@ export const StaffDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <button type="button" onClick={() => navigate('/staff/examinations')} className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm px-4 py-2 rounded-xl transition-all shadow-sm">
+          <button type="button" onClick={() => navigate('/admin-portal/examinations')} className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white font-semibold text-sm px-4 py-2 rounded-xl transition-all shadow-sm">
             <Plus size={16} />
             <span>Create Exam</span>
           </button>
-          <button type="button" onClick={() => navigate('/staff/students')} className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-sm px-4 py-2 rounded-xl transition-all shadow-sm">
+          <button type="button" onClick={() => navigate('/admin-portal/students')} className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-sm px-4 py-2 rounded-xl transition-all shadow-sm">
             <Users size={16} />
             <span>Add Student</span>
           </button>

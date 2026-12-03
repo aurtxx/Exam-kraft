@@ -418,7 +418,7 @@ export const ExaminationsPage: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-2">
                     <button
-                      onClick={() => navigate(`/staff/exams/${exam.id}/analytics`)}
+                      onClick={() => navigate(`/admin-portal/exams/${exam.id}/analytics`)}
                       className="flex items-center gap-1 text-xs font-bold text-indigo-600 hover:bg-indigo-50 py-1.5 px-2.5 rounded-lg transition-colors border border-indigo-200"
                       title="View Cohort Analytics & Leaderboard"
                     >
