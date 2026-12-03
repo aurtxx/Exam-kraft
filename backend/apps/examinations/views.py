@@ -25,10 +25,16 @@ from apps.organizations.models import Batch, ExaminationCenter
 from apps.accounts.models import User, UserRole
 from apps.accounts.permissions import (
     IsActiveTenantMember,
+    IsOrgAdmin,
     IsStudent,
     IsOrgAdminOrFaculty,
     IsOrgAdminOrReadOnly,
     require_tenant,
+)
+from apps.question_bank.crypto import (
+    InvalidSuperPasswordError,
+    decrypt_answer_key_with_admin,
+    load_admin_private_key,
 )
 
 
@@ -351,3 +357,77 @@ class CandidateExaminationView(APIView):
             'camera_proctoring': exam.camera_proctoring,
             'max_window_switches': exam.max_window_switches,
         }
+
+
+class UnlockResultsView(APIView):
+    """Admin-only endpoint to unlock encrypted answer keys in memory for result evaluation."""
+    permission_classes = [IsAuthenticated, IsActiveTenantMember, IsOrgAdmin]
+
+    def post(self, request, id):
+        tenant = require_tenant(request)
+        if not is_valid_uuid(id):
+            return Response({
+                'status': 'ERROR',
+                'code': 'NOT_FOUND',
+                'message': f'Examination {id} not found.',
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        exam = Examination.all_objects.filter(id=id, organization=tenant).first()
+        if not exam:
+            return Response({
+                'status': 'ERROR',
+                'code': 'NOT_FOUND',
+                'message': f'Examination {id} not found.',
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        if not tenant.admin_encrypted_private_key:
+            return Response({
+                'status': 'ERROR',
+                'code': 'VAULT_NOT_INITIALIZED',
+                'message': 'Organization answer-key vault is not initialized.',
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        super_password = request.data.get('super_password', '')
+        try:
+            private_key = load_admin_private_key(
+                super_password,
+                tenant.admin_encrypted_private_key,
+            )
+        except InvalidSuperPasswordError:
+            return Response({
+                'status': 'ERROR',
+                'code': 'INVALID_SUPER_PASSWORD',
+                'message': 'Invalid admin super password.',
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        questions_by_id = {}
+        if exam.question_paper_id:
+            paper = QuestionBank.all_objects.filter(pk=exam.question_paper_id, organization=tenant).first()
+            if paper:
+                for q in paper.questions.all():
+                    questions_by_id[q.id] = q
+        for eq in ExaminationQuestion.objects.filter(exam_section__exam=exam).select_related('question'):
+            questions_by_id[eq.question_id] = eq.question
+
+        unlocked_keys = {}
+        for q_id, question in questions_by_id.items():
+            payload = question.encrypted_answer_payload
+            if isinstance(payload, dict) and payload.get('ciphertext') and payload.get('admin_wrapped_key'):
+                try:
+                    unlocked_keys[str(q_id)] = decrypt_answer_key_with_admin(
+                        payload,
+                        super_password,
+                        tenant.admin_encrypted_private_key,
+                        private_key=private_key,
+                    )
+                except InvalidSuperPasswordError:
+                    return Response({
+                        'status': 'ERROR',
+                        'code': 'INVALID_SUPER_PASSWORD',
+                        'message': 'Failed to decrypt one or more answer keys.',
+                    }, status=status.HTTP_403_FORBIDDEN)
+
+        return Response({
+            'status': 'ok',
+            'unlocked_count': len(unlocked_keys),
+        }, status=status.HTTP_200_OK)

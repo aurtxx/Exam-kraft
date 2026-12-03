@@ -12,6 +12,8 @@ class Organization(models.Model):
     domain = models.CharField(max_length=255, null=True, blank=True, unique=True)
     is_active = models.BooleanField(default=True)
     settings = models.JSONField(default=dict, blank=True)
+    admin_public_key_pem = models.TextField(blank=True, default='')
+    admin_encrypted_private_key = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

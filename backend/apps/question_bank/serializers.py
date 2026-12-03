@@ -114,6 +114,7 @@ class QuestionSerializer(serializers.ModelSerializer):
             'explanation',
             'difficulty',
             'key',
+            'encrypted_answer_payload',
             'positive_marks',
             'negative_marks',
             'partial_marks',
@@ -142,6 +143,19 @@ class QuestionSerializer(serializers.ModelSerializer):
 
         question_type = attrs.get('question_type', instance.question_type if instance else None)
         key = attrs.get('key', instance.key if instance else '')
+        encrypted_payload = attrs.get(
+            'encrypted_answer_payload',
+            instance.encrypted_answer_payload if instance else {},
+        )
+        if encrypted_payload is None:
+            encrypted_payload = {}
+            attrs['encrypted_answer_payload'] = {}
+        if not isinstance(encrypted_payload, dict):
+            raise serializers.ValidationError({'encrypted_answer_payload': 'Must be a JSON object.'})
+        has_encrypted_payload = bool(
+            encrypted_payload.get('ciphertext') and encrypted_payload.get('admin_wrapped_key')
+        )
+
         if 'options' in attrs:
             options = prepare_options(question_type, key, attrs['options'])
             attrs['options'] = options
@@ -155,8 +169,9 @@ class QuestionSerializer(serializers.ModelSerializer):
         correctness = [option['is_correct'] for option in options]
         error = mcq_options_error(question_type, correctness)
         if error:
-            raise serializers.ValidationError({'options': error[1]})
-        if question_type == QuestionType.MCQ_SINGLE:
+            if not (has_encrypted_payload and error[0] == 'MISSING_CORRECT_OPTION'):
+                raise serializers.ValidationError({'options': error[1]})
+        if question_type == QuestionType.MCQ_SINGLE and any(correctness):
             attrs['key'] = next(option['option_key'] for option in options if option['is_correct'])
         return attrs
 

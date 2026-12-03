@@ -236,11 +236,24 @@ class QuestionListCreateView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         key_val = str(data.get('key', '')).strip()
+        encrypted_payload = data.get('encrypted_answer_payload')
+        if encrypted_payload is None:
+            encrypted_payload = {}
+        if not isinstance(encrypted_payload, dict):
+            return Response({
+                'status': 'ERROR',
+                'code': 'INVALID_ENCRYPTED_PAYLOAD',
+                'message': 'encrypted_answer_payload must be a JSON object.',
+            }, status=status.HTTP_400_BAD_REQUEST)
+        has_encrypted_payload = bool(
+            encrypted_payload.get('ciphertext') and encrypted_payload.get('admin_wrapped_key')
+        )
+
         options_serializer = OptionSerializer(data=data.get('options', []), many=True)
         options_serializer.is_valid(raise_exception=True)
         options = prepare_options(normalized_type, key_val, options_serializer.validated_data)
         error = mcq_options_error(normalized_type, [option['is_correct'] for option in options])
-        if error:
+        if error and not (has_encrypted_payload and error[0] == 'MISSING_CORRECT_OPTION'):
             code, message = error
             return Response({
                 'status': 'ERROR',
@@ -248,11 +261,11 @@ class QuestionListCreateView(APIView):
                 'message': message,
             }, status=status.HTTP_400_BAD_REQUEST)
 
-        if normalized_type == QuestionType.MCQ_SINGLE:
+        if normalized_type == QuestionType.MCQ_SINGLE and any(o['is_correct'] for o in options):
             key_val = next(option['option_key'] for option in options if option['is_correct'])
 
         # Validate Numerical key
-        if normalized_type == QuestionType.NUMERICAL:
+        if normalized_type == QuestionType.NUMERICAL and not has_encrypted_payload:
             if not key_val:
                 return Response({
                     'status': 'ERROR',
@@ -297,6 +310,7 @@ class QuestionListCreateView(APIView):
             image_url=data.get('image_url'),
             difficulty=difficulty,
             key=key_val,
+            encrypted_answer_payload=encrypted_payload,
             positive_marks=pos_marks,
             negative_marks=neg_marks,
             partial_marks=part_marks,
@@ -448,5 +462,24 @@ class BulkQuestionCurateView(APIView):
         return Response({
             'status': 'SUCCESS',
             'message': 'Questions curated successfully.'
+        }, status=status.HTTP_200_OK)
+
+
+class AdminPublicKeyView(APIView):
+    """Returns the organization's RSA public key PEM for client-side answer-key encryption."""
+    permission_classes = [IsAuthenticated, IsActiveTenantMember, IsOrgAdminOrFaculty]
+
+    def get(self, request):
+        tenant = require_tenant(request)
+        if not tenant.admin_public_key_pem:
+            return Response({
+                'status': 'ERROR',
+                'code': 'VAULT_NOT_INITIALIZED',
+                'message': 'Organization answer-key vault has not been initialized.',
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        return Response({
+            'status': 'SUCCESS',
+            'admin_public_key_pem': tenant.admin_public_key_pem,
         }, status=status.HTTP_200_OK)
 

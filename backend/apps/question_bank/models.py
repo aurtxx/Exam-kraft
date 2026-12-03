@@ -134,6 +134,7 @@ class Question(models.Model):
     
     # Answer key
     key = models.CharField(max_length=500, blank=True, default='')
+    encrypted_answer_payload = models.JSONField(default=dict, blank=True)
     
     # Marking Scheme
     positive_marks = models.FloatField(default=4.0)  # cmk

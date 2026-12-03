@@ -6,6 +6,7 @@ from .views import (
     BatchListCreateView,
     BatchDetailView,
     SelectFieldsView,
+    SetupVaultView,
 )
 from apps.accounts.views import (
     FacultyListCreateView,
@@ -17,6 +18,7 @@ from apps.accounts.views import (
 
 urlpatterns = [
     path('current/', CurrentOrganizationView.as_view(), name='org-current'),
+    path('setup-vault/', SetupVaultView.as_view(), name='org-setup-vault'),
     path('centers/', ExaminationCenterListCreateView.as_view(), name='org-centers'),
     path('centers/<uuid:id>/', ExaminationCenterDetailView.as_view(), name='org-centers-detail'),
     path('<uuid:org_id>/centers/', ExaminationCenterListCreateView.as_view(), name='org-centers-scoped'),

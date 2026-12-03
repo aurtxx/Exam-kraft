@@ -7,10 +7,12 @@ from .views import (
     TagListCreateView,
     BulkZipUploadView,
     BulkQuestionCurateView,
+    AdminPublicKeyView,
 )
 
 urlpatterns = [
     path('', QuestionBankListCreateView.as_view(), name='qbank-list-create'),
+    path('admin-public-key/', AdminPublicKeyView.as_view(), name='qbank-admin-public-key'),
     path('<uuid:id>/', QuestionBankDetailView.as_view(), name='qbank-detail'),
     path('<uuid:paper_id>/questions/', QuestionListCreateView.as_view(), name='qbank-paper-questions'),
     path('<uuid:paper_id>/sections/', SectionListCreateView.as_view(), name='qbank-paper-sections'),

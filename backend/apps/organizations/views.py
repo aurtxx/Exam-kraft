@@ -266,3 +266,48 @@ class SelectFieldsView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+class SetupVaultView(APIView):
+    """Admin-only endpoint to initialize the organization's RSA answer-key vault."""
+    permission_classes = [IsAuthenticated, IsTenantMember, IsOrgAdmin]
+
+    @transaction.atomic
+    def post(self, request):
+        tenant = require_tenant(request)
+        org = Organization.objects.select_for_update().get(pk=tenant.pk)
+
+        if org.admin_public_key_pem or org.admin_encrypted_private_key:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'VAULT_ALREADY_INITIALIZED',
+                    'message': 'Organization answer-key vault is already initialized.',
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        super_password = request.data.get('super_password')
+        if not isinstance(super_password, str) or not super_password:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'INVALID_SUPER_PASSWORD',
+                    'message': 'A non-empty super_password is required.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        from apps.question_bank.crypto import generate_admin_keypair
+        pub_pem, enc_priv_pem = generate_admin_keypair(super_password)
+        org.admin_public_key_pem = pub_pem.decode('utf-8')
+        org.admin_encrypted_private_key = enc_priv_pem.decode('utf-8')
+        org.save(update_fields=['admin_public_key_pem', 'admin_encrypted_private_key', 'updated_at'])
+
+        return Response(
+            {
+                'status': 'SUCCESS',
+                'admin_public_key_pem': org.admin_public_key_pem,
+            },
+            status=status.HTTP_201_CREATED,
+        )
