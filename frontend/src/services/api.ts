@@ -21,6 +21,27 @@ export const apiClient = axios.create({
   },
 });
 
+/**
+ * Clears any preset Content-Type header when sending FormData so the browser
+ * sets the multipart/form-data Content-Type with the proper boundary.
+ */
+export function prepareRequestHeaders(headers: Record<string, unknown>, data: unknown): void {
+  if (typeof FormData === 'undefined' || !(data instanceof FormData) || !headers) {
+    return;
+  }
+
+  if (typeof (headers as { delete?: unknown }).delete === 'function') {
+    (headers as { delete: (name: string) => void }).delete('Content-Type');
+    return;
+  }
+
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === 'content-type') {
+      delete headers[key];
+    }
+  }
+}
+
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (token: string) => void;
@@ -38,9 +59,13 @@ const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue = [];
 };
 
-// Request Interceptor: Attach JWT Token and Tenant ID if present
+// Request Interceptor: Clear FormData Content-Type, attach JWT Token and Tenant ID if present
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    if (config.headers) {
+      prepareRequestHeaders(config.headers as unknown as Record<string, unknown>, config.data);
+    }
+
     const token = localStorage.getItem('access_token');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
