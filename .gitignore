@@ -62,19 +62,20 @@ htmlcov/
 test-reports/
 
 # Audit swarm browser profiles & binary caches (Zen browser internal files)
-audit_swarm/zen-preflight/
-audit_swarm/profiles/
-audit_swarm/console/
-audit_swarm/local/fixture-deps/
-audit_swarm/local/*.sqlite
-audit_swarm/local/*.sqlite-wal
-audit_swarm/local/*.log
+docs/archive/audits/audit_swarm/zen-preflight/
+docs/archive/audits/audit_swarm/profiles/
+docs/archive/audits/audit_swarm/console/
+docs/archive/audits/audit_swarm/local/fixture-deps/
+docs/archive/audits/audit_swarm/local/*.sqlite
+docs/archive/audits/audit_swarm/local/*.sqlite-wal
+docs/archive/audits/audit_swarm/local/*.log
+docs/archive/audits/audit_swarm/tools/
 
 # Sentinel & local logs
-audit_fix/sentinel.log
-audit_fix/sentinel_resume.log
-audit_fix/backend_stdout.log
-audit_fix/frontend_stdout.log
+docs/archive/audits/audit_fix/sentinel.log
+docs/archive/audits/audit_fix/sentinel_resume.log
+docs/archive/audits/audit_fix/backend_stdout.log
+docs/archive/audits/audit_fix/frontend_stdout.log
 
 # Python venv & cache
 backend/.venv/
@@ -83,12 +84,15 @@ backend/__pycache__/
 *.pyc
 *.pyo
 
-# DB files
+# DB files & local WAL/SHM
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
+*.db-shm
+*.db-wal
 
-# Audit swarm temporary files & binaries
-audit_swarm/tools/
-audit_swarm/profiles/
-audit_swarm/zen-preflight/
+# Local logs & AI agent scratch workspaces
+*.log
+ai_agent_brain/
+mcp_hub/
+.superpowers/
