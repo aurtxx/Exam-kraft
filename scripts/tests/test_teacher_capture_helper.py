@@ -126,3 +126,42 @@ def test_upload_and_wipe_only_wipes_on_success(tmp_path, monkeypatch):
     ok_success = session.upload_and_wipe("http://localhost:8000", "jwt-token", "paper-123")
     assert ok_success is True
     assert not capture_dir.exists()
+    assert session.entries == []
+    assert session.zip_path is None
+
+
+def test_add_entry_invalidates_stale_zip_and_wipe_resets_session(tmp_path):
+    capture_dir = tmp_path / "capture_tmp"
+    session = CaptureSession(tmp_dir=capture_dir)
+
+    raw1, webp1 = session.save_region_capture(_make_dummy_image(), index=1)
+    session.add_question_entry(
+        raw_path=raw1,
+        webp_path=webp1,
+        question_type="MCQ_SINGLE",
+        answer_key="A",
+        teacher_identity_hash="teacher-hash-1",
+    )
+    zip1 = session.build_zip_package()
+    assert session.zip_path == zip1
+
+    # Adding another entry must reset zip_path so upload_and_wipe never uses a stale ZIP
+    raw2, webp2 = session.save_region_capture(_make_dummy_image(), index=2)
+    session.add_question_entry(
+        raw_path=raw2,
+        webp_path=webp2,
+        question_type="NUMERICAL",
+        answer_key="42",
+        teacher_identity_hash="teacher-hash-1",
+    )
+    assert session.zip_path is None
+
+    zip2 = session.build_zip_package()
+    with zipfile.ZipFile(zip2, "r") as zf:
+        manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+        assert len(manifest["questions"]) == 2
+
+    session.wipe_tmp()
+    assert not capture_dir.exists()
+    assert session.entries == []
+    assert session.zip_path is None

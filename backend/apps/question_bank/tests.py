@@ -102,3 +102,31 @@ class BulkZipIngestTestCase(TestCase):
             decrypt_answer_key_with_admin(q.encrypted_answer_payload, "SuperSecret#2026", encrypted_priv_pem),
             "B",
         )
+
+    def test_manifest_zip_ingest_skips_missing_images_and_records_error(self):
+        manifest = {
+            "version": 1,
+            "questions": [
+                {
+                    "question_number": 1,
+                    "question_type": QuestionType.MCQ_SINGLE,
+                    "raw_image": "missing_raw.png",
+                    "opt_image": "missing_opt.webp",
+                    "teacher_identity_hash": "teacher-hash-1",
+                    "answer_key": "A",
+                }
+            ],
+        }
+
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, 'w') as zf:
+            zf.writestr('manifest.json', json.dumps(manifest))
+
+        zip_buf.seek(0)
+        res = ingest_zip_package(zip_buf, self.paper, user=self.user, reason="Teacher Capture Helper")
+
+        self.assertEqual(res['mode'], 'CAPTURE_MANIFEST')
+        self.assertEqual(res['questions_created'], 0)
+        self.assertEqual(len(res['errors']), 1)
+        self.assertIn('missing_raw.png', res['errors'][0])
+        self.assertEqual(Question.objects.filter(question_bank=self.paper).count(), 0)

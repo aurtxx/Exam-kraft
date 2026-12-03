@@ -151,13 +151,21 @@ def ingest_zip_package(zip_file, question_bank: QuestionBank, user=None, reason=
 
             with transaction.atomic():
                 for idx, entry in enumerate(entries):
+                    raw_ref = entry.get('raw_image', '')
+                    opt_ref = entry.get('opt_image', '')
                     opt_url, raw_url = _save_prebuilt_capture_images(
                         z,
                         namelist,
-                        entry.get('raw_image', ''),
-                        entry.get('opt_image', ''),
+                        raw_ref,
+                        opt_ref,
                         question_bank.id,
                     )
+                    if not opt_url and not raw_url:
+                        errors.append(
+                            f"Question {entry.get('question_number') or (start_num + idx)}: "
+                            f"missing image files '{raw_ref}' and '{opt_ref}' in ZIP."
+                        )
+                        continue
                     q_num = int(entry.get('question_number') or (start_num + idx))
                     q_type = normalize_question_type(entry.get('question_type', QuestionType.MCQ_SINGLE))
                     encrypted_payload = entry.get('encrypted_answer_payload') or {}

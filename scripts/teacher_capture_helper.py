@@ -210,6 +210,7 @@ class CaptureSession:
             entry["encrypted_answer_payload"] = {}
 
         self.entries.append(entry)
+        self.zip_path = None
         return entry
 
     def build_zip_package(self) -> Path:
@@ -263,9 +264,11 @@ class CaptureSession:
         return False
 
     def wipe_tmp(self) -> None:
-        """Recursively delete `tmp_dir`."""
+        """Recursively delete `tmp_dir` and reset session state for subsequent captures."""
         if self.tmp_dir.exists():
             shutil.rmtree(self.tmp_dir)
+        self.entries.clear()
+        self.zip_path = None
 
 
 def launch_floating_helper(
@@ -322,6 +325,14 @@ def launch_floating_helper(
     ans_entry.grid(row=1, column=1, pady=4, sticky="ew")
 
     def open_region_overlay():
+        if state["pending_paths"] is not None:
+            messagebox.showwarning(
+                "Pending Question",
+                "Please select Question Type & Answer Key and click 'Save & Next' before capturing another question.",
+                parent=root,
+            )
+            status_var.set("Blocked: Save the current capture before starting a new one.")
+            return
         root.withdraw()
         overlay = tk.Toplevel(root)
         overlay.attributes("-fullscreen", True)
@@ -420,8 +431,14 @@ def launch_floating_helper(
                 parent=root,
             )
             return
-        session.build_zip_package()
-        ok = session.upload_and_wipe(server_url, token, paper_id)
+        try:
+            session.build_zip_package()
+            ok = session.upload_and_wipe(server_url, token, paper_id)
+        except Exception as exc:
+            status_var.set("Upload error. Local tmp/ preserved for retry.")
+            messagebox.showerror("Upload Error", f"Upload failed: {exc}\ntmp/ preserved.", parent=root)
+            return
+
         if ok:
             count_var.set("Captured & Validated: 0")
             status_var.set("Upload confirmed! Local tmp/ wiped.")
