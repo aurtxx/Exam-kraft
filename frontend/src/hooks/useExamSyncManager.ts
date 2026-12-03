@@ -40,7 +40,7 @@ export function useExamSyncManager(
       return;
     }
 
-    ExamCryptoCache.isUploadPendingLocked(attemptId)
+    ExamCryptoCache.isUploadPendingLocked(attemptId, secret)
       .then((locked) => {
         if (!cancelled) {
           setIsUploadPending(locked);
@@ -53,7 +53,7 @@ export function useExamSyncManager(
     return () => {
       cancelled = true;
     };
-  }, [attemptId]);
+  }, [attemptId, secret]);
 
   const syncNow = useCallback(async () => {
     if (!attemptId) return;

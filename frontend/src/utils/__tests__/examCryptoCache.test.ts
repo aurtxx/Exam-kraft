@@ -1,9 +1,69 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   encryptPayload,
   decryptPayload,
   ExamCryptoCache,
 } from '../examCryptoCache';
+
+function createFakeIndexedDB(backingStore: Map<string, unknown>) {
+  const fakeDb = {
+    objectStoreNames: { contains: () => true },
+    createObjectStore: () => ({}),
+    close: () => {},
+    transaction: () => {
+      const tx: {
+        objectStore: () => {
+          get: (key: string) => {
+            result?: unknown;
+            onsuccess?: (() => void) | null;
+          };
+          put: (value: unknown, key: string) => void;
+          delete: (key: string) => void;
+        };
+        oncomplete?: (() => void) | null;
+      } = {
+        objectStore: () => ({
+          get: (key: string) => {
+            const req: { result?: unknown; onsuccess?: (() => void) | null } = {};
+            queueMicrotask(() => {
+              req.result = backingStore.get(key);
+              req.onsuccess?.();
+            });
+            return req;
+          },
+          put: (value: unknown, key: string) => {
+            backingStore.set(key, value);
+            queueMicrotask(() => {
+              tx.oncomplete?.();
+            });
+          },
+          delete: (key: string) => {
+            backingStore.delete(key);
+            queueMicrotask(() => {
+              tx.oncomplete?.();
+            });
+          },
+        }),
+      };
+      return tx;
+    },
+  };
+
+  return {
+    open: () => {
+      const req: {
+        result?: unknown;
+        onupgradeneeded?: (() => void) | null;
+        onsuccess?: (() => void) | null;
+      } = { result: fakeDb };
+      queueMicrotask(() => {
+        req.onupgradeneeded?.();
+        req.onsuccess?.();
+      });
+      return req;
+    },
+  };
+}
 
 describe('examCryptoCache', () => {
   const secret = 'attempt-secret-key-12345';
@@ -11,6 +71,10 @@ describe('examCryptoCache', () => {
 
   beforeEach(async () => {
     await ExamCryptoCache.purgeExamCache(attemptId);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('encryptPayload / decryptPayload round-trip hides plaintext and rejects wrong secret', async () => {
@@ -70,5 +134,43 @@ describe('examCryptoCache', () => {
 
     expect(await ExamCryptoCache.isUploadPendingLocked(attemptId)).toBe(false);
     expect(await ExamCryptoCache.loadEncryptedProgress(attemptId, secret)).toBeNull();
+  });
+
+  it('isUploadPendingLocked verifies encrypted proof when secret is provided and rejects wrong secret or missing/tampered proof', async () => {
+    const backingStore = new Map<string, unknown>();
+    vi.stubGlobal('indexedDB', createFakeIndexedDB(backingStore));
+
+    await ExamCryptoCache.setUploadPendingLock(attemptId, true, secret);
+
+    // Valid secret succeeds; wrong secret fails
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId, secret)).toBe(true);
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId, 'wrong-secret-key')).toBe(false);
+
+    // Forged record without proof is rejected both with and without secret
+    backingStore.set(`lock:${attemptId}`, { locked: true, updatedAt: Date.now() });
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId, secret)).toBe(false);
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId)).toBe(false);
+
+    // Empty proof is rejected both with and without secret
+    backingStore.set(`lock:${attemptId}`, { locked: true, updatedAt: Date.now(), proof: '' });
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId, secret)).toBe(false);
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId)).toBe(false);
+
+    // Tampered proof fails cryptographic verification
+    backingStore.set(`lock:${attemptId}`, {
+      locked: true,
+      updatedAt: Date.now(),
+      proof: JSON.stringify({ v: 1, salt: 'AAAA', iv: 'AAAA', ct: 'AAAA' }),
+    });
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId, secret)).toBe(false);
+
+    // Encrypted proof with locked: false is rejected
+    const falseProof = await encryptPayload({ attemptId, locked: false }, secret);
+    backingStore.set(`lock:${attemptId}`, {
+      locked: true,
+      updatedAt: Date.now(),
+      proof: falseProof,
+    });
+    expect(await ExamCryptoCache.isUploadPendingLocked(attemptId, secret)).toBe(false);
   });
 });

@@ -260,9 +260,23 @@ export const ExamCryptoCache = {
     await idbSet(lockKey(attemptId), record);
   },
 
-  async isUploadPendingLocked(attemptId: string): Promise<boolean> {
+  async isUploadPendingLocked(attemptId: string, secret?: string): Promise<boolean> {
     const record = await idbGet<LockRecord>(lockKey(attemptId));
-    return Boolean(record && record.locked === true);
+    if (!record || record.locked !== true) {
+      return false;
+    }
+    if (typeof record.proof !== 'string' || record.proof.length === 0) {
+      return false;
+    }
+    if (secret !== undefined) {
+      try {
+        const payload = await decryptPayload<{ locked: boolean }>(record.proof, secret);
+        return Boolean(record.locked && payload?.locked);
+      } catch {
+        return false;
+      }
+    }
+    return true;
   },
 
   async purgeExamCache(attemptId: string): Promise<void> {
