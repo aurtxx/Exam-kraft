@@ -2,9 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-canvas: #F1F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --bg-command: #0F172A;
+  --border-crisp: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-muted: #475569;
+  --accent-primary: #2563EB;
+  --accent-primary-hover: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --status-answered: #16A34A;
+  --status-not-answered: #DC2626;
+  --status-marked: #7C3AED;
+  --status-warning: #D97706;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius-card: 12px;
+  --radius-control: 8px;
+}
+
 @layer base {
   body {
-    @apply bg-slate-100 text-slate-800 antialiased font-sans min-h-screen;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    @apply antialiased font-sans min-h-screen;
   }
 }
 
@@ -18,10 +41,10 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #CBD5E1;
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #94A3B8;
 }
