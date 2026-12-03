@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AxiosHeaders } from 'axios';
-import apiClient, { prepareRequestHeaders, apiService, setupOrgVault, unlockExamResults } from '../api';
+import apiClient, {
+  prepareRequestHeaders,
+  apiService,
+  setupOrgVault,
+  unlockExamResults,
+  getAdminPublicKey,
+  importQuestionZip,
+} from '../api';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -89,6 +96,60 @@ describe('Admin vault and result unlock API methods', () => {
       evaluated_count: 12,
     });
     expect(apiService.unlockExamResults).toBe(unlockExamResults);
+    postSpy.mockRestore();
+  });
+});
+
+describe('Teacher studio & question bank API methods', () => {
+  it('getAdminPublicKey returns configured: true with PEM when vault is initialized', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
+      data: {
+        status: 'SUCCESS',
+        admin_public_key_pem: '-----BEGIN PUBLIC KEY-----\nMIIBIj...\n-----END PUBLIC KEY-----',
+      },
+    } as never);
+
+    const res = await getAdminPublicKey();
+    expect(getSpy).toHaveBeenCalledWith('/question-banks/admin-public-key/');
+    expect(res).toEqual({
+      configured: true,
+      public_key_pem: '-----BEGIN PUBLIC KEY-----\nMIIBIj...\n-----END PUBLIC KEY-----',
+    });
+    expect(apiService.getAdminPublicKey).toBe(getAdminPublicKey);
+    getSpy.mockRestore();
+  });
+
+  it('getAdminPublicKey returns configured: false when vault is not initialized (404)', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockRejectedValueOnce({
+      response: {
+        status: 404,
+        data: { status: 'ERROR', code: 'VAULT_NOT_INITIALIZED' },
+      },
+    });
+
+    const res = await getAdminPublicKey();
+    expect(getSpy).toHaveBeenCalledWith('/question-banks/admin-public-key/');
+    expect(res).toEqual({ configured: false });
+    getSpy.mockRestore();
+  });
+
+  it('importQuestionZip posts FormData with "file" key to /question-banks/:paperId/import-zip/', async () => {
+    const zipFile = new File([new Uint8Array([80, 75, 3, 4])], 'capture_bundle.zip', {
+      type: 'application/zip',
+    });
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
+      data: { status: 'SUCCESS', created_count: 5, total_processed: 5 },
+    } as never);
+
+    const res = await importQuestionZip('paper-99', zipFile);
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    const [url, payload, config] = postSpy.mock.calls[0];
+    expect(url).toBe('/question-banks/paper-99/import-zip/');
+    expect(payload).toBeInstanceOf(FormData);
+    expect((payload as FormData).get('file')).toBe(zipFile);
+    expect(config).toBeUndefined();
+    expect(res).toEqual({ status: 'SUCCESS', created_count: 5, total_processed: 5 });
+    expect(apiService.importQuestionZip).toBe(importQuestionZip);
     postSpy.mockRestore();
   });
 });

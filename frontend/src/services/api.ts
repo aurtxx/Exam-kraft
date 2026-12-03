@@ -310,9 +310,33 @@ export const apiService = {
     });
     return res.data;
   },
+  getAdminPublicKey: async (): Promise<{ configured: boolean; public_key_pem?: string }> => {
+    try {
+      const res = await apiClient.get('/question-banks/admin-public-key/');
+      const pem: string | undefined =
+        res.data?.public_key_pem || res.data?.admin_public_key_pem || undefined;
+      return {
+        configured: res.data?.configured ?? Boolean(pem),
+        ...(pem ? { public_key_pem: pem } : {}),
+      };
+    } catch (err: any) {
+      if (err?.response?.status === 404 || err?.response?.data?.code === 'VAULT_NOT_INITIALIZED') {
+        return { configured: false };
+      }
+      throw err;
+    }
+  },
+  importQuestionZip: async (paperId: string, zipFile: File): Promise<BulkImportResult> => {
+    const formData = new FormData();
+    formData.append('file', zipFile);
+    const res = await apiClient.post(`/question-banks/${paperId}/import-zip/`, formData);
+    return res.data;
+  },
 };
 
 export const setupOrgVault = apiService.setupOrgVault;
 export const unlockExamResults = apiService.unlockExamResults;
+export const getAdminPublicKey = apiService.getAdminPublicKey;
+export const importQuestionZip = apiService.importQuestionZip;
 
 export default apiClient;

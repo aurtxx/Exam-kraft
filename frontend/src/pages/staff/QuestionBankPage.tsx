@@ -1,7 +1,7 @@
 import MathRenderer from '../../components/MathRenderer';
 import React, { useState, useEffect } from 'react';
-import { apiService } from '../../services/api';
-import { QuestionBank, Question, QuestionOption } from '../../types';
+import { apiService, importQuestionZip } from '../../services/api';
+import { QuestionBank, Question, QuestionOption, BulkImportResult } from '../../types';
 import {
   Plus,
   BookOpen,
@@ -10,7 +10,16 @@ import {
   FileQuestion,
   AlertCircle,
   ChevronRight,
+  UploadCloud,
+  FileArchive,
+  FileSpreadsheet,
+  FileJson,
+  CheckCircle2,
+  Image as ImageIcon,
 } from 'lucide-react';
+
+type UploadTab = 'zip' | 'excel' | 'json';
+type DiagramMode = 'webp' | 'raw';
 
 export const QuestionBankPage: React.FC = () => {
   const [papers, setPapers] = useState<QuestionBank[]>([]);
@@ -18,6 +27,19 @@ export const QuestionBankPage: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loadingPapers, setLoadingPapers] = useState<boolean>(true);
   const [loadingQuestions, setLoadingQuestions] = useState<boolean>(false);
+
+  // Upload Zone State
+  const [uploadTab, setUploadTab] = useState<UploadTab>('zip');
+  const [zipFile, setZipFile] = useState<File | null>(null);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [jsonInput, setJsonInput] = useState<string>('');
+  const [uploading, setUploading] = useState<boolean>(false);
+  const [uploadResult, setUploadResult] = useState<BulkImportResult | null>(null);
+  const [uploadError, setUploadError] = useState<string>('');
+
+  // Diagram Preview Mode (WebP / Raw)
+  const [defaultDiagramMode, setDefaultDiagramMode] = useState<DiagramMode>('webp');
+  const [questionDiagramModes, setQuestionDiagramModes] = useState<Record<string, DiagramMode>>({});
 
   // New Paper Modal State
   const [newPaperModalOpen, setNewPaperModalOpen] = useState<boolean>(false);
@@ -99,8 +121,169 @@ export const QuestionBankPage: React.FC = () => {
   useEffect(() => {
     if (selectedPaper) {
       fetchQuestions(selectedPaper.id);
+      setUploadResult(null);
+      setUploadError('');
     }
   }, [selectedPaper]);
+
+  const handleZipUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPaper || !zipFile) return;
+
+    try {
+      setUploading(true);
+      setUploadError('');
+      setUploadResult(null);
+      const res = await importQuestionZip(selectedPaper.id, zipFile);
+      setUploadResult(res);
+      setZipFile(null);
+      await fetchQuestions(selectedPaper.id);
+      await fetchPapers();
+    } catch (err: any) {
+      setUploadError(
+        err?.response?.data?.message ||
+          err?.response?.data?.detail ||
+          'Failed to import Capture ZIP bundle.'
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleCsvUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPaper || !csvFile) return;
+
+    if (!csvFile.name.toLowerCase().endsWith('.csv')) {
+      setUploadError('Please upload a .csv file (or use Capture ZIP for bundled images).');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      setUploadError('');
+      setUploadResult(null);
+
+      const text = await csvFile.text();
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      if (lines.length < 2) {
+        setUploadError('CSV must contain a header row and at least one question row.');
+        return;
+      }
+
+      const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
+      let createdCount = 0;
+      const errors: string[] = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map((c) => c.trim());
+        const row: Record<string, string> = {};
+        headers.forEach((h, idx) => {
+          row[h] = cols[idx] ?? '';
+        });
+
+        const content = row.content_text || row.question || '';
+        if (!content) {
+          errors.push(`Row ${i + 1}: missing content_text`);
+          continue;
+        }
+
+        const key = (row.key || 'A').toUpperCase();
+        const options: QuestionOption[] = ['A', 'B', 'C', 'D']
+          .map((optKey) => ({
+            key: optKey,
+            text: row[`option_${optKey.toLowerCase()}`] || '',
+            is_correct: key.split('|').includes(optKey) || key === optKey,
+          }))
+          .filter((o) => o.text.length > 0);
+
+        try {
+          await apiService.createQuestion(selectedPaper.id, {
+            section: row.section || 'General',
+            question_type: row.question_type || 'MCQ_SINGLE',
+            content_text: content,
+            key,
+            positive_marks: parseFloat(row.positive_marks || '4') || 4,
+            negative_marks: parseFloat(row.negative_marks || '1') || 0,
+            partial_marks: parseFloat(row.partial_marks || '0') || 0,
+            options,
+          });
+          createdCount += 1;
+        } catch {
+          errors.push(`Row ${i + 1}: failed to save question`);
+        }
+      }
+
+      setUploadResult({
+        status: errors.length > 0 && createdCount === 0 ? 'ERROR' : 'SUCCESS',
+        created_count: createdCount,
+        total_processed: lines.length - 1,
+        errors,
+      });
+      setCsvFile(null);
+      await fetchQuestions(selectedPaper.id);
+      await fetchPapers();
+    } catch {
+      setUploadError('Failed to parse CSV file.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleJsonUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPaper || !jsonInput.trim()) return;
+
+    try {
+      setUploading(true);
+      setUploadError('');
+      setUploadResult(null);
+
+      const parsed = JSON.parse(jsonInput);
+      const items: Record<string, unknown>[] = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.questions)
+          ? parsed.questions
+          : [];
+
+      if (items.length === 0) {
+        setUploadError('JSON must be a non-empty array of question objects.');
+        return;
+      }
+
+      let createdCount = 0;
+      const errors: string[] = [];
+
+      for (let i = 0; i < items.length; i++) {
+        try {
+          await apiService.createQuestion(selectedPaper.id, items[i]);
+          createdCount += 1;
+        } catch {
+          errors.push(`Item ${i + 1}: failed to import`);
+        }
+      }
+
+      setUploadResult({
+        status: errors.length > 0 && createdCount === 0 ? 'ERROR' : 'SUCCESS',
+        created_count: createdCount,
+        total_processed: items.length,
+        errors,
+      });
+      if (createdCount > 0) {
+        setJsonInput('');
+      }
+      await fetchQuestions(selectedPaper.id);
+      await fetchPapers();
+    } catch {
+      setUploadError('Invalid JSON payload. Check syntax and try again.');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleCreatePaper = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,7 +363,7 @@ export const QuestionBankPage: React.FC = () => {
       setIsSubmitting(true);
       setErrorMsg('');
 
-      let finalKey = qForm.key;
+      const finalKey = qForm.key;
       let finalOptions = qForm.options;
 
       if (qForm.question_type === 'TRUE_FALSE') {
@@ -222,14 +405,27 @@ export const QuestionBankPage: React.FC = () => {
     }
   };
 
+  const getEffectiveDiagramMode = (q: Question): DiagramMode => {
+    return questionDiagramModes[q.id] || defaultDiagramMode;
+  };
+
+  const setQuestionDiagramMode = (qId: string, mode: DiagramMode) => {
+    setQuestionDiagramModes((prev) => ({ ...prev, [qId]: mode }));
+  };
+
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-6 border border-[#CBD5E1] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Question Bank & Authoring</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Author multi-type question papers with LaTeX formulas, 3-tier marking schemes, and subject sections.
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] mb-2">
+            Question Bank Studio
+          </span>
+          <h1 className="text-xl md:text-2xl font-bold text-[#0F172A] tracking-tight">
+            Question Bank &amp; Capture Curation
+          </h1>
+          <p className="text-sm text-[#475569] mt-1">
+            Import Capture ZIP bundles, curate WebP/Raw diagrams, and author LaTeX questions with 3-tier marking.
           </p>
         </div>
         <button
@@ -243,7 +439,7 @@ export const QuestionBankPage: React.FC = () => {
             setErrorMsg('');
             setNewPaperModalOpen(true);
           }}
-          className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+          className="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-lg font-semibold text-sm transition-colors"
         >
           <Plus size={18} />
           <span>New Question Paper</span>
@@ -252,47 +448,50 @@ export const QuestionBankPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         {/* Left Column: Question Papers List */}
-        <div className="lg:col-span-1 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <div className="flex items-center justify-between px-2 pb-2 border-b border-slate-100">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Question Papers</h2>
-            <span className="text-xs font-bold text-primary-600 bg-primary-50 px-2 py-0.5 rounded-full">
+        <div className="lg:col-span-1 bg-white rounded-xl border border-[#CBD5E1] p-4 space-y-3">
+          <div className="flex items-center justify-between px-2 pb-2 border-b border-[#CBD5E1]">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569]">Question Papers</h2>
+            <span className="font-mono text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md">
               {papers.length}
             </span>
           </div>
 
           {loadingPapers ? (
-            <p className="text-xs text-slate-400 p-4 text-center">Loading papers...</p>
+            <p className="text-xs text-[#475569] p-4 text-center">Loading papers...</p>
           ) : papers.length === 0 ? (
-            <p className="text-xs text-slate-400 p-4 text-center">No papers found. Create one above.</p>
+            <p className="text-xs text-[#475569] p-4 text-center">No papers found. Create one above.</p>
           ) : (
-            <div className="space-y-1.5 max-h-[600px] overflow-y-auto custom-scrollbar">
+            <div className="space-y-1.5 max-h-[640px] overflow-y-auto custom-scrollbar">
               {papers.map((paper) => {
                 const isSelected = selectedPaper?.id === paper.id;
                 return (
                   <button
                     key={paper.id}
                     onClick={() => setSelectedPaper(paper)}
-                    className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between ${
+                    className={`w-full text-left p-3 rounded-lg transition-colors flex items-center justify-between border ${
                       isSelected
-                        ? 'bg-primary-50 text-primary-700 border border-primary-200 shadow-sm'
-                        : 'hover:bg-slate-50 text-slate-700'
+                        ? 'bg-[#EFF6FF] text-[#0F172A] border-[#2563EB]'
+                        : 'bg-white hover:bg-[#F8FAFC] text-[#0F172A] border-transparent hover:border-[#CBD5E1]'
                     }`}
                   >
                     <div className="overflow-hidden pr-2">
                       <p className="font-semibold text-sm truncate">{paper.name}</p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[10px] font-bold uppercase bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">
+                        <span className="font-mono text-[10px] font-bold uppercase bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] px-1.5 py-0.5 rounded">
                           {paper.exam_type}
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="font-mono text-[11px] text-[#475569]">
                           {paper.total_questions || 0} Qs
                         </span>
                       </div>
                     </div>
                     {paper.is_locked ? (
-                      <Lock size={14} className="text-amber-500 flex-shrink-0" />
+                      <Lock size={14} className="text-[#D97706] flex-shrink-0" />
                     ) : (
-                      <ChevronRight size={16} className="text-slate-400 flex-shrink-0" />
+                      <ChevronRight
+                        size={16}
+                        className={isSelected ? 'text-[#2563EB] flex-shrink-0' : 'text-[#94A3B8] flex-shrink-0'}
+                      />
                     )}
                   </button>
                 );
@@ -301,136 +500,425 @@ export const QuestionBankPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column: Questions in Selected Paper */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        {/* Right Column: Selected Paper Workspace */}
+        <div className="lg:col-span-3 space-y-6">
           {selectedPaper ? (
-            <div>
-              {/* Paper Details Header */}
-              <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-bold text-slate-800">{selectedPaper.name}</h2>
-                    {selectedPaper.is_locked && (
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                        <Lock size={12} /> Locked
+            <>
+              {/* Paper Details & Diagram Mode Header */}
+              <div className="bg-white rounded-xl border border-[#CBD5E1] overflow-hidden">
+                <div className="p-6 border-b border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#F8FAFC]">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xl font-bold text-[#0F172A]">{selectedPaper.name}</h2>
+                      <span className="font-mono text-[11px] font-semibold text-[#475569] bg-white border border-[#CBD5E1] px-2 py-0.5 rounded">
+                        ID:{selectedPaper.id.slice(0, 8)}
                       </span>
-                    )}
+                      {selectedPaper.is_locked && (
+                        <span className="flex items-center gap-1 text-[11px] font-bold text-[#D97706] bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-0.5 rounded-md">
+                          <Lock size={12} /> Locked
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#475569] mt-1.5">
+                      <span>
+                        Type: <strong className="font-mono text-[#0F172A]">{selectedPaper.exam_type}</strong>
+                      </span>
+                      <span>•</span>
+                      <span>
+                        Duration: <strong className="font-mono text-[#0F172A]">{selectedPaper.duration_minutes} mins</strong>
+                      </span>
+                      <span>•</span>
+                      <span>
+                        Questions: <strong className="font-mono text-[#0F172A]">{questions.length}</strong>
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
-                    <span>Type: <strong className="text-slate-700">{selectedPaper.exam_type}</strong></span>
-                    <span>•</span>
-                    <span>Duration: <strong className="text-slate-700">{selectedPaper.duration_minutes} mins</strong></span>
-                    <span>•</span>
-                    <span>Total Questions: <strong className="text-slate-700">{questions.length}</strong></span>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    {/* Global WebP / Raw Diagram Toggle */}
+                    <div className="inline-flex items-center rounded-lg border border-[#CBD5E1] bg-white p-0.5">
+                      <span className="px-2 text-[11px] font-semibold text-[#475569] flex items-center gap-1">
+                        <ImageIcon size={12} />
+                        Diagram:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDefaultDiagramMode('webp');
+                          setQuestionDiagramModes({});
+                        }}
+                        className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-colors ${
+                          defaultDiagramMode === 'webp'
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-[#475569] hover:text-[#0F172A]'
+                        }`}
+                      >
+                        WebP
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDefaultDiagramMode('raw');
+                          setQuestionDiagramModes({});
+                        }}
+                        className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-colors ${
+                          defaultDiagramMode === 'raw'
+                            ? 'bg-[#0F172A] text-white'
+                            : 'text-[#475569] hover:text-[#0F172A]'
+                        }`}
+                      >
+                        Raw
+                      </button>
+                    </div>
+
+                    {!selectedPaper.is_locked && (
+                      <button
+                        onClick={openAddQuestionModal}
+                        className="inline-flex items-center gap-2 bg-[#16A34A] hover:bg-[#15803D] text-white px-4 py-2 rounded-lg font-semibold text-xs transition-colors"
+                      >
+                        <Plus size={16} />
+                        <span>Add Question</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
+                {/* Tabbed Upload Zone */}
                 {!selectedPaper.is_locked && (
-                  <button
-                    onClick={openAddQuestionModal}
-                    className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold text-xs transition-colors shadow-sm"
-                  >
-                    <Plus size={16} />
-                    <span>Add Question</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Questions List */}
-              <div className="p-6">
-                {loadingQuestions ? (
-                  <p className="text-center text-slate-400 py-12">Loading questions...</p>
-                ) : questions.length === 0 ? (
-                  <div className="text-center py-16 text-slate-400">
-                    <FileQuestion size={40} className="mx-auto mb-2 text-slate-300" />
-                    <p className="font-semibold text-slate-600">No questions in this paper yet.</p>
-                    <p className="text-xs text-slate-400 mt-1">Click "Add Question" above to start authoring.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {questions.map((q, idx) => (
-                      <div
-                        key={q.id}
-                        className="p-5 rounded-xl border border-slate-200 hover:border-slate-300 transition-colors bg-white space-y-3"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center">
-                              #{q.question_number || idx + 1}
-                            </span>
-                            <span className="text-xs font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded">
-                              {q.section || q.section_name || 'General'}
-                            </span>
-                            <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">
-                              {q.question_type}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <span className="text-xs font-bold text-slate-600">
-                              +{q.positive_marks} / -{q.negative_marks}
-                            </span>
-                            {!selectedPaper.is_locked && (
-                              <button
-                                onClick={() => handleDeleteQuestion(q.id)}
-                                className="text-slate-400 hover:text-danger-500 p-1 rounded transition-colors"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Question Text */}
-                        <div className="text-sm text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
-                          <MathRenderer content={q.content_text} />
-                        </div>
-
-                        {/* Options if MCQ */}
-                        {q.options && q.options.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                            {q.options.map((opt, oIdx) => {
-                              const isCorrect =
-                                opt.is_correct ||
-                                (q.key && q.key.split(',').includes(opt.key || opt.option_key || ''));
-                              return (
-                                <div
-                                  key={oIdx}
-                                  className={`p-2.5 rounded-lg border text-xs flex items-center gap-2.5 ${
-                                    isCorrect
-                                      ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900 font-semibold'
-                                      : 'bg-slate-50 border-slate-200 text-slate-700'
-                                  }`}
-                                >
-                                  <span className="w-5 h-5 rounded-full bg-white border border-slate-300 flex items-center justify-center font-bold text-[10px]">
-                                    {opt.key || opt.option_key || chr(65 + oIdx)}
-                                  </span>
-                                  <MathRenderer content={opt.text || opt.content_text || ''} />
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        {/* Key & Explanation */}
-                        <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500 border-t border-slate-100">
-                          <div>
-                            Answer Key: <strong className="text-slate-800">{q.key || '—'}</strong>
-                          </div>
-                          {q.explanation && (
-                            <div>
-                              Explanation: <span className="text-slate-600 italic">{q.explanation}</span>
-                            </div>
-                          )}
-                        </div>
+                  <div className="p-6 border-b border-[#CBD5E1] bg-white space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <UploadCloud size={18} className="text-[#2563EB]" />
+                        <h3 className="text-sm font-bold text-[#0F172A]">Upload Zone</h3>
                       </div>
-                    ))}
+
+                      <div className="inline-flex rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUploadTab('zip');
+                            setUploadError('');
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                            uploadTab === 'zip'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'text-[#475569] hover:text-[#0F172A]'
+                          }`}
+                        >
+                          <FileArchive size={14} />
+                          <span>Capture ZIP</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUploadTab('excel');
+                            setUploadError('');
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                            uploadTab === 'excel'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'text-[#475569] hover:text-[#0F172A]'
+                          }`}
+                        >
+                          <FileSpreadsheet size={14} />
+                          <span>Excel/CSV</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUploadTab('json');
+                            setUploadError('');
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                            uploadTab === 'json'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'text-[#475569] hover:text-[#0F172A]'
+                          }`}
+                        >
+                          <FileJson size={14} />
+                          <span>JSON</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {uploadError && (
+                      <div className="flex items-center gap-2 p-3 text-xs text-[#DC2626] bg-[#FEF2F2] rounded-lg border border-[#FECACA]">
+                        <AlertCircle size={15} className="flex-shrink-0" />
+                        <span>{uploadError}</span>
+                      </div>
+                    )}
+
+                    {uploadResult && (
+                      <div className="flex items-center justify-between gap-2 p-3 text-xs text-[#16A34A] bg-[#F0FDF4] rounded-lg border border-[#BBF7D0]">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 size={15} className="flex-shrink-0" />
+                          <span>
+                            Import complete:{' '}
+                            <strong className="font-mono">
+                              {uploadResult.created_count ?? uploadResult.created ?? 0}
+                            </strong>{' '}
+                            created
+                            {typeof uploadResult.total_processed === 'number' &&
+                              ` / ${uploadResult.total_processed} processed`}
+                            .
+                          </span>
+                        </div>
+                        {uploadResult.errors && uploadResult.errors.length > 0 && (
+                          <span className="font-mono text-[#DC2626]">
+                            {uploadResult.errors.length} error(s)
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {uploadTab === 'zip' && (
+                      <form onSubmit={handleZipUpload} className="space-y-3">
+                        <div className="border border-dashed border-[#CBD5E1] rounded-lg p-4 bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="text-xs text-[#475569]">
+                            <p className="font-semibold text-[#0F172A]">
+                              Upload Teacher Capture Helper Bundle (.zip)
+                            </p>
+                            <p className="mt-0.5">
+                              Supports <span className="font-mono text-[#0F172A]">manifest.json</span> + paired{' '}
+                              <span className="font-mono text-[#0F172A]">_opt.webp</span> /{' '}
+                              <span className="font-mono text-[#0F172A]">_raw.png</span> or raw screenshot archives.
+                            </p>
+                          </div>
+                          <input
+                            type="file"
+                            accept=".zip"
+                            onChange={(e) => setZipFile(e.target.files?.[0] || null)}
+                            className="text-xs text-[#475569] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#CBD5E1] file:text-xs file:font-semibold file:bg-white file:text-[#0F172A] hover:file:bg-[#F1F5F9]"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs text-[#475569]">
+                            {zipFile ? `Selected: ${zipFile.name}` : 'No .zip bundle selected'}
+                          </span>
+                          <button
+                            type="submit"
+                            disabled={!zipFile || uploading}
+                            className="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors"
+                          >
+                            <UploadCloud size={15} />
+                            <span>{uploading ? 'Uploading ZIP…' : 'Import Capture ZIP'}</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {uploadTab === 'excel' && (
+                      <form onSubmit={handleCsvUpload} className="space-y-3">
+                        <div className="border border-dashed border-[#CBD5E1] rounded-lg p-4 bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="text-xs text-[#475569]">
+                            <p className="font-semibold text-[#0F172A]">Import CSV Question Sheet</p>
+                            <p className="mt-0.5 font-mono text-[11px] text-[#475569]">
+                              Columns: section, question_type, content_text, option_a, option_b, option_c, option_d, key, positive_marks, negative_marks
+                            </p>
+                          </div>
+                          <input
+                            type="file"
+                            accept=".csv"
+                            onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
+                            className="text-xs text-[#475569] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#CBD5E1] file:text-xs file:font-semibold file:bg-white file:text-[#0F172A] hover:file:bg-[#F1F5F9]"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs text-[#475569]">
+                            {csvFile ? `Selected: ${csvFile.name}` : 'No .csv file selected'}
+                          </span>
+                          <button
+                            type="submit"
+                            disabled={!csvFile || uploading}
+                            className="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors"
+                          >
+                            <UploadCloud size={15} />
+                            <span>{uploading ? 'Importing CSV…' : 'Import CSV Rows'}</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {uploadTab === 'json' && (
+                      <form onSubmit={handleJsonUpload} className="space-y-3">
+                        <textarea
+                          rows={4}
+                          value={jsonInput}
+                          onChange={(e) => setJsonInput(e.target.value)}
+                          placeholder='[{"section": "Physics", "question_type": "MCQ_SINGLE", "content_text": "...", "key": "A", "positive_marks": 4, "negative_marks": 1}]'
+                          className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                        />
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="submit"
+                            disabled={!jsonInput.trim() || uploading}
+                            className="inline-flex items-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors"
+                          >
+                            <FileJson size={15} />
+                            <span>{uploading ? 'Importing JSON…' : 'Import JSON Questions'}</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 )}
+
+                {/* Questions List */}
+                <div className="p-6">
+                  {loadingQuestions ? (
+                    <p className="text-center text-[#475569] py-12 text-sm">Loading questions...</p>
+                  ) : questions.length === 0 ? (
+                    <div className="text-center py-16 text-[#475569]">
+                      <FileQuestion size={40} className="mx-auto mb-2 text-[#94A3B8]" />
+                      <p className="font-semibold text-[#0F172A]">No questions in this paper yet.</p>
+                      <p className="text-xs text-[#475569] mt-1">
+                        Upload a Capture ZIP above or click &quot;Add Question&quot; to start authoring.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {questions.map((q, idx) => {
+                        const diagramMode = getEffectiveDiagramMode(q);
+                        const hasDiagram = Boolean(q.image_url || q.raw_image_url);
+                        const activeImageSrc =
+                          diagramMode === 'raw'
+                            ? q.raw_image_url || q.image_url || ''
+                            : q.image_url || q.raw_image_url || '';
+
+                        return (
+                          <div
+                            key={q.id}
+                            className="p-5 rounded-xl border border-[#CBD5E1] hover:border-[#94A3B8] transition-colors bg-white space-y-3"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] font-bold text-xs">
+                                  Q{q.question_number || idx + 1}
+                                </span>
+                                <span className="font-mono text-[11px] text-[#475569] bg-[#F8FAFC] border border-[#CBD5E1] px-2 py-0.5 rounded">
+                                  {q.id.slice(0, 8)}
+                                </span>
+                                <span className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded">
+                                  {q.section || q.section_name || 'General'}
+                                </span>
+                                <span className="font-mono text-xs font-semibold text-[#0F172A] bg-[#F1F5F9] border border-[#CBD5E1] px-2 py-0.5 rounded">
+                                  {q.question_type}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-3">
+                                <span className="font-mono text-xs font-bold text-[#0F172A]">
+                                  +{q.positive_marks} / -{q.negative_marks}
+                                </span>
+                                {!selectedPaper.is_locked && (
+                                  <button
+                                    onClick={() => handleDeleteQuestion(q.id)}
+                                    className="text-[#94A3B8] hover:text-[#DC2626] p-1 rounded transition-colors"
+                                    title="Delete question"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Question Text */}
+                            <div className="text-sm text-[#0F172A] whitespace-pre-wrap font-sans leading-relaxed">
+                              <MathRenderer content={q.content_text} />
+                            </div>
+
+                            {/* Diagram Preview with WebP / Raw Toggle */}
+                            {hasDiagram && (
+                              <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-mono text-[11px] font-semibold text-[#475569]">
+                                    {diagramMode === 'raw' && q.raw_image_url
+                                      ? 'DIAGRAM · RAW SOURCE'
+                                      : 'DIAGRAM · OPT WEBP'}
+                                  </span>
+                                  <div className="inline-flex rounded-md border border-[#CBD5E1] bg-white p-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setQuestionDiagramMode(q.id, 'webp')}
+                                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-colors ${
+                                        diagramMode === 'webp'
+                                          ? 'bg-[#2563EB] text-white'
+                                          : 'text-[#475569] hover:text-[#0F172A]'
+                                      }`}
+                                    >
+                                      WebP
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setQuestionDiagramMode(q.id, 'raw')}
+                                      disabled={!q.raw_image_url}
+                                      title={q.raw_image_url ? 'View raw high-resolution asset' : 'Raw asset unavailable'}
+                                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-colors disabled:opacity-40 ${
+                                        diagramMode === 'raw'
+                                          ? 'bg-[#0F172A] text-white'
+                                          : 'text-[#475569] hover:text-[#0F172A]'
+                                      }`}
+                                    >
+                                      Raw
+                                    </button>
+                                  </div>
+                                </div>
+                                <img
+                                  src={activeImageSrc}
+                                  alt={`Question ${q.question_number || idx + 1} diagram (${diagramMode})`}
+                                  className="max-h-72 rounded border border-[#CBD5E1] bg-white object-contain"
+                                />
+                              </div>
+                            )}
+
+                            {/* Options if MCQ */}
+                            {q.options && q.options.length > 0 && (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                                {q.options.map((opt, oIdx) => {
+                                  const isCorrect =
+                                    opt.is_correct ||
+                                    (q.key && q.key.split(',').includes(opt.key || opt.option_key || ''));
+                                  return (
+                                    <div
+                                      key={oIdx}
+                                      className={`p-2.5 rounded-lg border text-xs flex items-center gap-2.5 ${
+                                        isCorrect
+                                          ? 'bg-[#F0FDF4] border-[#16A34A] text-[#0F172A] font-semibold'
+                                          : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#0F172A]'
+                                      }`}
+                                    >
+                                      <span className="font-mono w-5 h-5 rounded-full bg-white border border-[#CBD5E1] flex items-center justify-center font-bold text-[10px]">
+                                        {opt.key || opt.option_key || chr(65 + oIdx)}
+                                      </span>
+                                      <MathRenderer content={opt.text || opt.content_text || ''} />
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {/* Key & Explanation */}
+                            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-[#475569] border-t border-[#E2E8F0]">
+                              <div>
+                                Answer Key:{' '}
+                                <strong className="font-mono text-[#0F172A]">{q.key || '—'}</strong>
+                              </div>
+                              {q.explanation && (
+                                <div>
+                                  Explanation: <span className="text-[#475569]">{q.explanation}</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="p-16 text-center text-slate-400">
+            <div className="bg-white rounded-xl border border-[#CBD5E1] p-16 text-center text-[#475569]">
               Select or create a question paper from the left panel.
             </div>
           )}
@@ -439,13 +927,13 @@ export const QuestionBankPage: React.FC = () => {
 
       {/* New Question Paper Modal */}
       {newPaperModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-800">New Question Paper</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#0F172A]">New Question Paper</h2>
               <button
                 onClick={() => setNewPaperModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+                className="text-[#475569] hover:text-[#0F172A] text-lg font-bold"
               >
                 ×
               </button>
@@ -453,7 +941,7 @@ export const QuestionBankPage: React.FC = () => {
 
             <form onSubmit={handleCreatePaper} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                   Paper Name *
                 </label>
                 <input
@@ -462,18 +950,18 @@ export const QuestionBankPage: React.FC = () => {
                   placeholder="e.g. JEE Main Mock Grand Test 01"
                   value={paperForm.name}
                   onChange={(e) => setPaperForm({ ...paperForm, name: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                   Exam Type / Curriculum
                 </label>
                 <select
                   value={paperForm.exam_type}
                   onChange={(e) => setPaperForm({ ...paperForm, exam_type: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] bg-white"
                 >
                   <option value="JEE-Main">JEE Main</option>
                   <option value="JEE-Advanced">JEE Advanced</option>
@@ -484,7 +972,7 @@ export const QuestionBankPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                   Duration (Minutes)
                 </label>
                 <input
@@ -494,22 +982,22 @@ export const QuestionBankPage: React.FC = () => {
                   onChange={(e) =>
                     setPaperForm({ ...paperForm, duration_minutes: parseInt(e.target.value) || 60 })
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300"
+                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-[#CBD5E1]"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setNewPaperModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl"
+                  className="px-4 py-2 text-sm font-medium text-[#475569] hover:bg-[#F1F5F9] rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg disabled:opacity-50"
                 >
                   {isSubmitting ? 'Creating...' : 'Create Paper'}
                 </button>
@@ -521,20 +1009,20 @@ export const QuestionBankPage: React.FC = () => {
 
       {/* Multi-Type Question Authoring Modal (#form-addq) */}
       {qModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 backdrop-blur-sm p-4">
           <div
             id="form-addq"
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+            className="bg-white rounded-xl border border-[#CBD5E1] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div className="px-6 py-4 border-b border-[#CBD5E1] flex items-center justify-between bg-[#F8FAFC]">
               <div className="flex items-center gap-2">
-                <BookOpen size={20} className="text-primary-600" />
-                <h2 className="text-lg font-bold text-slate-800">Author Question</h2>
+                <BookOpen size={20} className="text-[#2563EB]" />
+                <h2 className="text-lg font-bold text-[#0F172A]">Author Question</h2>
               </div>
               <button
                 onClick={() => setQModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+                className="text-[#475569] hover:text-[#0F172A] text-lg font-bold"
               >
                 ×
               </button>
@@ -543,7 +1031,7 @@ export const QuestionBankPage: React.FC = () => {
             {/* Form Body */}
             <form onSubmit={handleQuestionSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
               {errorMsg && (
-                <div className="flex items-center gap-2 p-3 text-xs text-danger-500 bg-red-50 rounded-xl border border-red-200">
+                <div className="flex items-center gap-2 p-3 text-xs text-[#DC2626] bg-[#FEF2F2] rounded-lg border border-[#FECACA]">
                   <AlertCircle size={16} className="flex-shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -552,7 +1040,7 @@ export const QuestionBankPage: React.FC = () => {
               {/* Section & Question Type Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                  <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                     Section / Subject
                   </label>
                   <input
@@ -561,18 +1049,18 @@ export const QuestionBankPage: React.FC = () => {
                     placeholder="e.g. Physics / Maths / Chemistry"
                     value={qForm.section}
                     onChange={(e) => setQForm({ ...qForm, section: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                  <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                     Question Type (qtype)
                   </label>
                   <select
                     value={qForm.question_type}
                     onChange={(e) => setQForm({ ...qForm, question_type: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] bg-white"
                   >
                     <option value="MCQ_SINGLE">MCQ Single Correct (1)</option>
                     <option value="MCQ_MULTI">MCQ Multi Correct (2)</option>
@@ -587,15 +1075,15 @@ export const QuestionBankPage: React.FC = () => {
               {/* Question Statement with Preview Toggle */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-slate-600 uppercase">
-                    Question Statement (Markdown & LaTeX supported) *
+                  <label className="text-xs font-semibold text-[#475569] uppercase">
+                    Question Statement (Markdown &amp; LaTeX supported) *
                   </label>
-                  <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-xs">
+                  <div className="flex items-center gap-1 bg-[#F1F5F9] border border-[#CBD5E1] p-0.5 rounded-lg text-xs">
                     <button
                       type="button"
                       onClick={() => setPreviewTab('editor')}
                       className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
-                        previewTab === 'editor' ? 'bg-white shadow-xs text-slate-800' : 'text-slate-500'
+                        previewTab === 'editor' ? 'bg-white text-[#0F172A]' : 'text-[#475569]'
                       }`}
                     >
                       Editor
@@ -604,7 +1092,7 @@ export const QuestionBankPage: React.FC = () => {
                       type="button"
                       onClick={() => setPreviewTab('preview')}
                       className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
-                        previewTab === 'preview' ? 'bg-white shadow-xs text-slate-800' : 'text-slate-500'
+                        previewTab === 'preview' ? 'bg-white text-[#0F172A]' : 'text-[#475569]'
                       }`}
                     >
                       Preview
@@ -619,20 +1107,24 @@ export const QuestionBankPage: React.FC = () => {
                     placeholder="e.g. Calculate the determinant of matrix $A$ where $\det(A) = 4$..."
                     value={qForm.content_text}
                     onChange={(e) => setQForm({ ...qForm, content_text: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 font-mono focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] font-mono focus:outline-none focus:border-[#2563EB]"
                   />
                 ) : (
-                  <div className="min-h-[96px] p-3 rounded-lg border border-slate-200 bg-slate-50 text-sm whitespace-pre-wrap text-slate-800">
-                    {qForm.content_text ? <MathRenderer content={qForm.content_text} /> : <span className="text-slate-400 italic">No content typed yet.</span>}
+                  <div className="min-h-[96px] p-3 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-sm whitespace-pre-wrap text-[#0F172A]">
+                    {qForm.content_text ? (
+                      <MathRenderer content={qForm.content_text} />
+                    ) : (
+                      <span className="text-[#94A3B8] italic">No content typed yet.</span>
+                    )}
                   </div>
                 )}
               </div>
 
               {/* Dynamic Option Inputs for MCQs */}
               {['MCQ_SINGLE', 'MCQ_MULTI'].includes(qForm.question_type) && (
-                <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <label className="block text-xs font-semibold text-slate-600 uppercase">
-                    Options & Correct Answer Choice
+                <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
+                  <label className="block text-xs font-semibold text-[#475569] uppercase">
+                    Options &amp; Correct Answer Choice
                   </label>
                   <div className="space-y-2">
                     {qForm.options.map((opt, idx) => (
@@ -643,17 +1135,17 @@ export const QuestionBankPage: React.FC = () => {
                             name="single_correct_radio"
                             checked={opt.is_correct}
                             onChange={() => handleOptionSelectSingle(opt.key || chr(65 + idx))}
-                            className="w-4 h-4 text-primary-600 focus:ring-primary-500"
+                            className="w-4 h-4 text-[#2563EB] focus:ring-[#2563EB]"
                           />
                         ) : (
                           <input
                             type="checkbox"
                             checked={opt.is_correct}
                             onChange={() => handleOptionToggleMulti(opt.key || chr(65 + idx))}
-                            className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                            className="w-4 h-4 text-[#2563EB] rounded focus:ring-[#2563EB]"
                           />
                         )}
-                        <span className="w-6 h-6 rounded bg-slate-200 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                        <span className="font-mono w-6 h-6 rounded bg-[#F1F5F9] border border-[#CBD5E1] font-bold text-xs flex items-center justify-center flex-shrink-0">
                           {opt.key || chr(65 + idx)}
                         </span>
                         <input
@@ -662,7 +1154,7 @@ export const QuestionBankPage: React.FC = () => {
                           placeholder={`Option ${opt.key} text`}
                           value={opt.text}
                           onChange={(e) => handleOptionChange(idx, e.target.value)}
-                          className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                          className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-[#CBD5E1] focus:outline-none focus:border-[#2563EB]"
                         />
                       </div>
                     ))}
@@ -672,8 +1164,8 @@ export const QuestionBankPage: React.FC = () => {
 
               {/* Numerical Answer Key */}
               {qForm.question_type === 'NUMERICAL' && (
-                <div className="pt-2 border-t border-slate-100">
-                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                <div className="pt-2 border-t border-[#E2E8F0]">
+                  <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                     Numerical Correct Answer *
                   </label>
                   <input
@@ -682,15 +1174,15 @@ export const QuestionBankPage: React.FC = () => {
                     placeholder="e.g. 1024 or 3.1415"
                     value={qForm.key}
                     onChange={(e) => setQForm({ ...qForm, key: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 font-mono"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#CBD5E1] font-mono"
                   />
                 </div>
               )}
 
               {/* True/False Selector */}
               {qForm.question_type === 'TRUE_FALSE' && (
-                <div className="pt-2 border-t border-slate-100">
-                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                <div className="pt-2 border-t border-[#E2E8F0]">
+                  <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                     Correct Option
                   </label>
                   <div className="flex items-center gap-4">
@@ -718,16 +1210,16 @@ export const QuestionBankPage: React.FC = () => {
 
               {/* Coding Box Details */}
               {qForm.question_type === 'CODING' && (
-                <div className="space-y-3 pt-2 border-t border-slate-100">
+                <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                      <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">
                         Language
                       </label>
                       <select
                         value={qForm.coding_language}
                         onChange={(e) => setQForm({ ...qForm, coding_language: e.target.value })}
-                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300"
+                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-[#CBD5E1]"
                       >
                         <option value="python">Python 3</option>
                         <option value="cpp">C++ (GCC)</option>
@@ -737,23 +1229,23 @@ export const QuestionBankPage: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                    <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">
                       Starter Code / Boilerplate
                     </label>
                     <textarea
                       rows={3}
                       value={qForm.code_boilerplate}
                       onChange={(e) => setQForm({ ...qForm, code_boilerplate: e.target.value })}
-                      className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-300"
+                      className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-[#CBD5E1]"
                     />
                   </div>
                 </div>
               )}
 
               {/* 3-Tier Marking Scheme Inputs (.markings-inputs) */}
-              <div className="markings-inputs p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-3">
+              <div className="markings-inputs p-4 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#475569] uppercase mb-1">
                     Correct (cmk) *
                   </label>
                   <input
@@ -765,11 +1257,11 @@ export const QuestionBankPage: React.FC = () => {
                     onChange={(e) =>
                       setQForm({ ...qForm, positive_marks: parseFloat(e.target.value) || 0 })
                     }
-                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[#CBD5E1] bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#475569] uppercase mb-1">
                     Penalty (imk)
                   </label>
                   <input
@@ -780,11 +1272,11 @@ export const QuestionBankPage: React.FC = () => {
                     onChange={(e) =>
                       setQForm({ ...qForm, negative_marks: parseFloat(e.target.value) || 0 })
                     }
-                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[#CBD5E1] bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#475569] uppercase mb-1">
                     Partial (pmk)
                   </label>
                   <input
@@ -795,14 +1287,14 @@ export const QuestionBankPage: React.FC = () => {
                     onChange={(e) =>
                       setQForm({ ...qForm, partial_marks: parseFloat(e.target.value) || 0 })
                     }
-                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[#CBD5E1] bg-white"
                   />
                 </div>
               </div>
 
               {/* Explanation */}
               <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                <label className="block text-xs font-semibold text-[#475569] uppercase mb-1.5">
                   Detailed Explanation / Solution Note
                 </label>
                 <textarea
@@ -810,23 +1302,23 @@ export const QuestionBankPage: React.FC = () => {
                   placeholder="Step-by-step reasoning or formula rationale..."
                   value={qForm.explanation}
                   onChange={(e) => setQForm({ ...qForm, explanation: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1]"
                 />
               </div>
 
               {/* Actions */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setQModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl"
+                  className="px-4 py-2 text-sm font-medium text-[#475569] hover:bg-[#F1F5F9] rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving Question...' : 'Save & Add Question'}
                 </button>
