@@ -8,22 +8,24 @@ interface HeaderProps {
   isSidebarOpen: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
+export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }) => {
   const { organization } = useAuth();
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-4 flex items-center justify-between z-30 sticky top-0 shadow-sm">
+    <header className="h-16 bg-[#FFFFFF] border-b border-[#CBD5E1] px-4 flex items-center justify-between z-30 sticky top-0">
       {/* Left: Menu toggle & Brand */}
       <div className="flex items-center gap-3">
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-slate-100 text-slate-600 hover:text-primary-500 transition-colors focus:outline-none"
+          aria-expanded={isSidebarOpen}
+          className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A] border border-transparent hover:border-[#CBD5E1] transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
           aria-label="Toggle Sidebar"
         >
           <Menu size={20} />
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {organization?.settings?.logo_url ? (
             <img
               src={organization.settings.logo_url}
@@ -31,11 +33,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               className="h-8 max-w-[120px] object-contain"
             />
           ) : (
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-primary-600 to-primary-400 flex items-center justify-center text-white font-black text-base shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#0F172A] flex items-center justify-center text-white font-mono font-bold text-sm">
                 EK
               </div>
-              <span className="font-bold text-lg text-navy-900 tracking-tight">
+              <span className="font-bold text-base text-[#0F172A] tracking-tight">
                 {organization?.name || 'Exam-Kraft'}
               </span>
             </div>
@@ -43,39 +45,39 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </div>
       </div>
 
-      {/* Center: Global Search Bar */}
+      {/* Center: Search Bar */}
       <div className="hidden md:flex items-center flex-1 max-w-md mx-8">
         <div className="relative w-full">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#475569]" />
           <input
             type="text"
             placeholder="Find Students, Exams, or Batches..."
-            className="w-full pl-9 pr-4 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all placeholder:text-slate-400"
+            className="w-full pl-9 pr-4 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] transition-colors placeholder:text-[#475569]/70"
           />
         </div>
       </div>
 
-      {/* Right: Actions, Plans & User Profile */}
-      <div className="flex items-center gap-3">
-        <button className="hidden sm:inline-flex items-center gap-1.5 bg-accent-gold hover:bg-[#e69b14] text-white px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider shadow-sm transition-colors">
-          <span>Pro Plans</span>
-        </button>
-
+      {/* Right: Utility Actions & User Profile */}
+      <div className="flex items-center gap-2">
         <button
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-primary-500 transition-colors"
+          type="button"
+          className="w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors"
           title="Notifications"
+          aria-label="Notifications"
         >
           <Bell size={18} />
         </button>
 
         <button
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-primary-500 transition-colors"
+          type="button"
+          className="w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors"
           title="Help & Support"
+          aria-label="Help & Support"
         >
           <HelpCircle size={18} />
         </button>
 
-        <div className="h-6 w-px bg-slate-200 mx-1" />
+        <div className="h-6 w-px bg-[#CBD5E1] mx-1" />
 
         <ProfileDropdown />
       </div>

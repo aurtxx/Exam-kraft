@@ -118,9 +118,6 @@ export const App: React.FC = () => {
               <Route path="/admin-portal/faculty" element={<FacultyPage />} />
               <Route path="/admin-portal/notices" element={<NoticesPage />} />
               <Route path="/admin-portal/settings" element={<StaffDashboard />} />
-              <Route path="/admin-portal/plans" element={<StaffDashboard />} />
-              <Route path="/admin-portal/customize" element={<StaffDashboard />} />
-              <Route path="/admin-portal/demo-videos" element={<StaffDashboard />} />
               <Route path="/admin-portal/*" element={<NotFound />} />
               <Route path="/staff" element={<Navigate to="/admin-portal" replace />} />
               <Route path="/staff/*" element={<Navigate to="/admin-portal" replace />} />
