@@ -4,7 +4,13 @@ from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView
 
-from apps.core.views import health, readiness, detailed_health_check
+from apps.core.views import (
+    health,
+    readiness,
+    detailed_health_check,
+    SystemStatusView,
+    CacheFlushView,
+)
 from apps.examinations.views import CandidateExaminationView
 
 urlpatterns = [
@@ -12,6 +18,8 @@ urlpatterns = [
     path("readyz/", readiness),
     path("api/health/", detailed_health_check),
     path("api/v1/health/", detailed_health_check),
+    path("api/v1/core/system-status/", SystemStatusView.as_view(), name="system-status"),
+    path("api/v1/core/cache/flush/", CacheFlushView.as_view(), name="cache-flush"),
     path('api/v1/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('admin/', admin.site.urls),
     path('api/v1/auth/', include('apps.accounts.urls')),

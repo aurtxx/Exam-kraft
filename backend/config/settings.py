@@ -155,6 +155,26 @@ else:
 if not DEBUG and 'sqlite' in DATABASES['default']['ENGINE']:
     raise RuntimeError('SQLite is not allowed in production (DEBUG=False). Configure PostgreSQL.')
 
+
+def _build_caches(redis_url=None):
+    """Build Django CACHES configuration using RedisCache when REDIS_URL is set, else LocMemCache."""
+    if redis_url:
+        return {
+            'default': {
+                'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+                'LOCATION': redis_url,
+            }
+        }
+    return {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'ezexam-local-cache',
+        }
+    }
+
+
+CACHES = _build_caches(os.environ.get('REDIS_URL'))
+
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
     {

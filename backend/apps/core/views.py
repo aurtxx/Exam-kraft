@@ -1,8 +1,15 @@
 import os
 from django.conf import settings
+from django.core.cache import cache
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.utils import timezone
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.permissions import IsOrgAdmin
 
 
 def health(request):
@@ -66,3 +73,60 @@ def detailed_health_check(request):
 def readiness(request):
     """Readiness probe."""
     return detailed_health_check(request)
+
+
+def _check_db_ok() -> bool:
+    """Return True if the default database responds to a simple query."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        return True
+    except (DatabaseError, Exception):
+        return False
+
+
+def _check_redis_ok(cache_config: dict) -> bool:
+    """Return True if Redis is configured and responds to PING."""
+    backend = cache_config.get("BACKEND", "")
+    redis_url = os.environ.get("REDIS_URL") or (
+        cache_config.get("LOCATION") if "RedisCache" in backend else None
+    )
+    if not redis_url or not isinstance(redis_url, str):
+        return False
+    try:
+        from redis import Redis
+
+        with Redis.from_url(redis_url, socket_timeout=2, socket_connect_timeout=2) as client:
+            return bool(client.ping())
+    except Exception:
+        return False
+
+
+class SystemStatusView(APIView):
+    """Admin-only view reporting database and cache backend health."""
+
+    permission_classes = [IsAuthenticated, IsOrgAdmin]
+
+    def get(self, request):
+        db_config = settings.DATABASES.get("default", {})
+        cache_config = settings.CACHES.get("default", {})
+        return Response(
+            {
+                "db_engine": db_config.get("ENGINE", ""),
+                "db_ok": _check_db_ok(),
+                "cache_backend": cache_config.get("BACKEND", ""),
+                "redis_ok": _check_redis_ok(cache_config),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class CacheFlushView(APIView):
+    """Admin-only endpoint to clear the configured Django cache."""
+
+    permission_classes = [IsAuthenticated, IsOrgAdmin]
+
+    def post(self, request):
+        cache.clear()
+        return Response({"status": "ok"}, status=status.HTTP_200_OK)
