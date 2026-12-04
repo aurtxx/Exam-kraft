@@ -58,6 +58,40 @@ html.hc body {
   color: var(--text-primary);
 }
 
+/* Dynamic Material theme & High-Contrast accent tinting */
+:root[data-theme='teal'] .bg-\[\#2563EB\],
+:root[data-theme='indigo'] .bg-\[\#2563EB\],
+html.hc .bg-\[\#2563EB\],
+:root[data-theme='teal'] .bg-primary-600,
+:root[data-theme='indigo'] .bg-primary-600,
+html.hc .bg-primary-600 {
+  background-color: var(--accent-primary) !important;
+}
+
+:root[data-theme='teal'] .hover\:bg-\[\#1D4ED8\]:hover,
+:root[data-theme='indigo'] .hover\:bg-\[\#1D4ED8\]:hover,
+html.hc .hover\:bg-\[\#1D4ED8\]:hover {
+  background-color: var(--accent-primary-hover) !important;
+}
+
+:root[data-theme='teal'] .text-\[\#2563EB\],
+:root[data-theme='indigo'] .text-\[\#2563EB\],
+html.hc .text-\[\#2563EB\] {
+  color: var(--accent-primary) !important;
+}
+
+:root[data-theme='teal'] .border-\[\#2563EB\],
+:root[data-theme='indigo'] .border-\[\#2563EB\],
+html.hc .border-\[\#2563EB\] {
+  border-color: var(--accent-primary) !important;
+}
+
+:root[data-theme='teal'] .bg-\[\#EFF6FF\],
+:root[data-theme='indigo'] .bg-\[\#EFF6FF\],
+html.hc .bg-\[\#EFF6FF\] {
+  background-color: var(--accent-soft) !important;
+}
+
 html.hc header {
   border-bottom-width: 2px;
   border-color: #0F172A;
