@@ -51,6 +51,7 @@ class PlainTextOrCSVParser(BaseParser):
 class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_scope = 'login'
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)

@@ -18,7 +18,9 @@ export const Login: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !password) {
+    const cleanUsername = username.trim();
+    const cleanPassword = password.trim();
+    if (!cleanUsername || !cleanPassword) {
       setError('Please enter both your username and password.');
       return;
     }
@@ -27,7 +29,7 @@ export const Login: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const { user } = await login(username.trim(), password);
+      const { user } = await login(cleanUsername, cleanPassword);
       const validReturn =
         user.role === 'STUDENT'
           ? from === '/student' || from?.startsWith('/student/') || from?.startsWith('/online-exams/')

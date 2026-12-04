@@ -374,6 +374,7 @@ class CandidateExaminationView(APIView):
 class UnlockResultsView(APIView):
     """Admin-only endpoint to unlock encrypted answer keys in memory for result evaluation."""
     permission_classes = [IsAuthenticated, IsActiveTenantMember, IsOrgAdmin]
+    throttle_scope = 'unlock_vault'
 
     def post(self, request, id):
         tenant = require_tenant(request)
