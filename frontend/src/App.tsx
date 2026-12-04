@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoutes, { RoleHome } from './components/layout/ProtectedRoutes';
 import CandidatePortal from './pages/student/CandidatePortal';
 import Shell from './components/layout/Shell';
@@ -73,8 +74,9 @@ class ExamErrorBoundary extends React.Component<
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+      <ThemeProvider>
+        <AuthProvider>
+          <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/403" element={<AccessDenied />} />
           <Route path="/404" element={<NotFound />} />
@@ -124,8 +126,9 @@ export const App: React.FC = () => {
             </Route>
           </Route>
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </AuthProvider>
+          </Routes>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 };

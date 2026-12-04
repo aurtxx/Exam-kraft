@@ -18,6 +18,7 @@ import {
   X,
   Calculator,
   LayoutGrid,
+  Contrast,
 } from 'lucide-react';
 import studentExamApi, { SaveResponseResult } from '../../services/studentExamApi';
 import {
@@ -31,6 +32,7 @@ import QuestionPalette from '../../components/QuestionPalette';
 import VirtualNumpad from '../../components/VirtualNumpad';
 import FinishConfirmationModal from '../../components/FinishConfirmationModal';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import MathRenderer from '../../components/MathRenderer';
 import {
   reconcileResponses,
@@ -100,6 +102,7 @@ export const ExamCBTPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { highContrast, toggleHighContrast } = useTheme();
 
   // Attempt Data
   const [attempt, setAttempt] = useState<CBTAttemptPayload | null>(null);
@@ -747,7 +750,12 @@ export const ExamCBTPage: React.FC = () => {
   const isTimerWarning = remainingSeconds < 600 && !isTimerCritical; // <10 mins: amber
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] flex flex-col select-none font-sans text-[#0F172A] overflow-hidden h-screen">
+    <div
+      data-cbt-root
+      className={`min-h-screen flex flex-col select-none font-sans overflow-hidden h-screen ${
+        highContrast ? 'bg-white text-black' : 'bg-[#F1F5F9] text-[#0F172A]'
+      }`}
+    >
       {/* 1. TOP COMMAND BAR (#0F172A) */}
       <header className="bg-[#0F172A] text-white border-b border-slate-800 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 z-20">
         {/* Left: Brand & Exam Title */}
@@ -836,6 +844,22 @@ export const ExamCBTPage: React.FC = () => {
             aria-label="Open Question Palette"
           >
             <LayoutGrid className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleHighContrast}
+            aria-pressed={highContrast}
+            aria-label="Toggle High Contrast"
+            title="Toggle High Contrast"
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              highContrast
+                ? 'bg-white text-black border-white'
+                : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200'
+            }`}
+          >
+            <Contrast className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Contrast</span>
           </button>
 
           <button

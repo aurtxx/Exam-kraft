@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+:root[data-theme='cobalt'] {
   --bg-canvas: #F1F5F9;
   --bg-surface: #FFFFFF;
   --bg-subtle: #F8FAFC;
@@ -21,6 +22,62 @@
   --font-mono: 'JetBrains Mono', monospace;
   --radius-card: 12px;
   --radius-control: 8px;
+}
+
+:root[data-theme='teal'] {
+  --accent-primary: #0D9488;
+  --accent-primary-hover: #0F766E;
+  --accent-soft: #F0FDFA;
+}
+
+:root[data-theme='indigo'] {
+  --accent-primary: #4F46E5;
+  --accent-primary-hover: #4338CA;
+  --accent-soft: #EEF2FF;
+}
+
+html.hc {
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --bg-command: #000000;
+  --border-crisp: #0F172A;
+  --text-primary: #000000;
+  --text-muted: #1E293B;
+  --accent-primary: #0038A8;
+  --accent-primary-hover: #002673;
+  --accent-soft: #DBEAFE;
+  --status-answered: #15803D;
+  --status-not-answered: #B91C1C;
+  --status-marked: #6D28D9;
+  --status-warning: #B45309;
+}
+
+html.hc body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+html.hc header {
+  border-bottom-width: 2px;
+  border-color: #0F172A;
+}
+
+html.hc [data-cbt-root] {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+html.hc [data-cbt-root] header {
+  background-color: #000000;
+  border-bottom: 2px solid #FFFFFF;
+}
+
+html.hc button:focus-visible,
+html.hc input:focus-visible,
+html.hc select:focus-visible {
+  outline: 3px solid #000000;
+  outline-offset: 2px;
 }
 
 @layer base {

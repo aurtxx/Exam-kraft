@@ -1,7 +1,14 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Menu, Search, HelpCircle, Bell } from 'lucide-react';
+import { MATERIAL_THEMES, MaterialTheme, useTheme } from '../../context/ThemeContext';
+import { Menu, Search, HelpCircle, Bell, Contrast } from 'lucide-react';
 import ProfileDropdown from './ProfileDropdown';
+
+const THEME_SWATCHES: Record<MaterialTheme, { label: string; color: string }> = {
+  cobalt: { label: 'Cobalt', color: '#2563EB' },
+  teal: { label: 'Teal', color: '#0D9488' },
+  indigo: { label: 'Indigo', color: '#4F46E5' },
+};
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -10,6 +17,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }) => {
   const { organization } = useAuth();
+  const { theme, setTheme, highContrast, toggleHighContrast } = useTheme();
 
   return (
     <header className="h-16 bg-[#FFFFFF] border-b border-[#CBD5E1] px-4 flex items-center justify-between z-30 sticky top-0">
@@ -59,6 +67,47 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar, isSidebarOpen }
 
       {/* Right: Utility Actions & User Profile */}
       <div className="flex items-center gap-2">
+        <div
+          className="hidden sm:flex items-center gap-1 px-1.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1]"
+          role="group"
+          aria-label="Material theme selector"
+        >
+          {MATERIAL_THEMES.map((mode) => {
+            const swatch = THEME_SWATCHES[mode];
+            const isActive = theme === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setTheme(mode)}
+                aria-label={`Select ${swatch.label} theme`}
+                aria-pressed={isActive}
+                title={`${swatch.label} theme`}
+                className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform ${
+                  isActive ? 'ring-2 ring-offset-1 ring-[#0F172A] scale-110' : 'opacity-75 hover:opacity-100'
+                }`}
+                style={{ backgroundColor: swatch.color }}
+              />
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={toggleHighContrast}
+          aria-pressed={highContrast}
+          aria-label="Toggle High Contrast"
+          title="Toggle High Contrast"
+          className={`h-9 px-2.5 rounded-lg border flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+            highContrast
+              ? 'bg-[#0F172A] text-white border-[#0F172A]'
+              : 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1] hover:text-[#0F172A]'
+          }`}
+        >
+          <Contrast size={15} />
+          <span className="hidden lg:inline">HC</span>
+        </button>
+
         <button
           type="button"
           className="w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors"
