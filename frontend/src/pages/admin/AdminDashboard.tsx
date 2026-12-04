@@ -16,9 +16,35 @@ import {
   RefreshCw,
   Trash2,
   FileText,
+  BrainCircuit,
+  Download,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import apiClient, { apiService } from '../../services/api';
+import apiClient, { apiService, getMindChunk } from '../../services/api';
+
+interface MindChunkPayload {
+  generated_at?: string;
+  summary?: {
+    organization_name?: string;
+    total_exams?: number;
+    total_attempts?: number;
+    evaluated_results?: number;
+    questions_analyzed?: number;
+    stalled_attempts_count?: number;
+    question_anomalies_count?: number;
+    anomalies_count?: number;
+  };
+  anomalies?: Array<Record<string, unknown>>;
+  system_health?: {
+    db_ok?: boolean;
+    redis_ok?: boolean;
+    vault_initialized?: boolean;
+  };
+  agent_instructions?: string[];
+  markdown_prompt?: string;
+}
 
 interface SystemStatus {
   db_engine: string;
@@ -101,6 +127,10 @@ export const AdminDashboard: React.FC = () => {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [flushing, setFlushing] = useState<boolean>(false);
   const [flushMessage, setFlushMessage] = useState<string | null>(null);
+  const [mindChunk, setMindChunk] = useState<MindChunkPayload | null>(null);
+  const [mindLoading, setMindLoading] = useState<boolean>(true);
+  const [mindError, setMindError] = useState<string | null>(null);
+  const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
   const [kpis, setKpis] = useState<{
     activeExams: number | null;
     students: number | null;
@@ -121,8 +151,22 @@ export const AdminDashboard: React.FC = () => {
     }
   }, []);
 
+  const fetchMindChunk = useCallback(async () => {
+    setMindLoading(true);
+    setMindError(null);
+    try {
+      const data = (await getMindChunk()) as MindChunkPayload;
+      setMindChunk(data);
+    } catch {
+      setMindError('Unable to load Mind Chunk diagnostics.');
+    } finally {
+      setMindLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchSystemStatus();
+    fetchMindChunk();
     let cancelled = false;
     Promise.allSettled([
       apiService.getExaminations(),
@@ -145,7 +189,59 @@ export const AdminDashboard: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [fetchSystemStatus, organization?.id]);
+  }, [fetchSystemStatus, fetchMindChunk, organization?.id]);
+
+  const triggerDownload = (content: string, filename: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadMindJson = () => {
+    if (!mindChunk) return;
+    triggerDownload(
+      JSON.stringify(mindChunk, null, 2),
+      'exam-kraft-mind-chunk.json',
+      'application/json'
+    );
+  };
+
+  const handleDownloadMindMarkdown = () => {
+    if (!mindChunk) return;
+    const md =
+      mindChunk.markdown_prompt ||
+      `# ExamKraft Mind Chunk Diagnostic\n\n\`\`\`json\n${JSON.stringify(mindChunk, null, 2)}\n\`\`\``;
+    triggerDownload(md, 'exam-kraft-mind-chunk.md', 'text/markdown');
+  };
+
+  const handleCopyMindPrompt = async () => {
+    if (!mindChunk) return;
+    const md =
+      mindChunk.markdown_prompt ||
+      `# ExamKraft Mind Chunk Diagnostic\n\n\`\`\`json\n${JSON.stringify(mindChunk, null, 2)}\n\`\`\``;
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    } catch {
+      // Fallback: download if clipboard is unavailable
+      handleDownloadMindMarkdown();
+    }
+  };
+
+  const questionAnomaliesCount = mindChunk?.summary?.question_anomalies_count ?? 0;
+  const overdueAttemptsCount = mindChunk?.summary?.stalled_attempts_count ?? 0;
+  const systemIssuesCount = mindChunk?.system_health
+    ? Number(!mindChunk.system_health.db_ok) +
+      Number(!mindChunk.system_health.redis_ok) +
+      Number(!mindChunk.system_health.vault_initialized)
+    : 0;
 
   const handleFlushCache = async () => {
     setFlushing(true);
@@ -332,6 +428,107 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
         ) : null}
+      </section>
+
+      {/* Mind Chunk — AI Agent Diagnostics Card */}
+      <section
+        aria-label="Mind Chunk AI Agent Diagnostics"
+        className="bg-white rounded-xl p-5 border border-[#CBD5E1]"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center">
+              <BrainCircuit size={18} />
+            </div>
+            <div>
+              <h3 className="font-bold text-[#0F172A] text-base">Mind Chunk — AI Agent Diagnostics</h3>
+              <p className="text-xs text-slate-500">
+                Export live anomaly &amp; health telemetry for Claude, Codex, or Gemini
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchMindChunk}
+              disabled={mindLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw size={14} className={mindLoading ? 'animate-spin' : ''} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadMindJson}
+              disabled={!mindChunk || mindLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0F172A] hover:bg-slate-800 text-white disabled:opacity-40 transition-colors"
+            >
+              <Download size={14} />
+              <span>Download JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyMindPrompt}
+              disabled={!mindChunk || mindLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white disabled:opacity-40 transition-colors"
+            >
+              {copiedPrompt ? <Check size={14} /> : <Copy size={14} />}
+              <span>{copiedPrompt ? 'Copied AI Prompt' : 'Copy AI Prompt'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadMindMarkdown}
+              disabled={!mindChunk || mindLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#2563EB]/40 bg-[#EFF6FF] text-[#2563EB] hover:bg-blue-100 disabled:opacity-40 transition-colors"
+            >
+              <FileText size={14} />
+              <span>Download AI Prompt (.md)</span>
+            </button>
+          </div>
+        </div>
+
+        {mindError && (
+          <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-[#DC2626] text-xs font-medium">
+            {mindError}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-lg border border-[#CBD5E1] p-4 bg-[#F8FAFC]">
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Question Anomalies
+            </p>
+            <p className="text-2xl font-bold font-mono text-[#DC2626] mt-1">
+              {mindLoading && !mindChunk ? '—' : questionAnomaliesCount}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">High-fail / mis-key candidates</p>
+          </div>
+
+          <div className="rounded-lg border border-[#CBD5E1] p-4 bg-[#F8FAFC]">
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Overdue Attempts
+            </p>
+            <p className="text-2xl font-bold font-mono text-[#D97706] mt-1">
+              {mindLoading && !mindChunk ? '—' : overdueAttemptsCount}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">Stalled past server deadline</p>
+          </div>
+
+          <div className="rounded-lg border border-[#CBD5E1] p-4 bg-[#F8FAFC]">
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              System Issues
+            </p>
+            <p
+              className={`text-2xl font-bold font-mono mt-1 ${
+                systemIssuesCount > 0 ? 'text-[#D97706]' : 'text-[#16A34A]'
+              }`}
+            >
+              {mindLoading && !mindChunk ? '—' : systemIssuesCount}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">DB, Redis &amp; Vault checks</p>
+          </div>
+        </div>
       </section>
 
       {/* 2x4 Quick Links Grid */}

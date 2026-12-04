@@ -13,12 +13,26 @@ import {
   BarChart3,
   MinusCircle,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import analyticsApi from '../../services/analyticsApi';
 import { useAuth } from '../../context/AuthContext';
 import { homeForRole } from '../../components/layout/ProtectedRoutes';
 import { ExamReportPayload, QuestionReviewItem, ReviewOutcome } from '../../types';
 import MathRenderer from '../../components/MathRenderer';
+import {
+  ANALYTIC_TAG_META,
+  computeAnalyticTag,
+  DensityMode,
+  paginateItems,
+  PER_PAGE_OPTIONS,
+  PerPageOption,
+  readDensityPreference,
+  saveDensityPreference,
+} from '../../utils/analyticTags';
+
+export const REPORT_DENSITY_STORAGE_KEY = 'examkraft_student_report_density';
 
 export const ExamResultReportPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +47,11 @@ export const ExamResultReportPage: React.FC = () => {
   // Filters for questions pane
   const [selectedSection, setSelectedSection] = useState<string>('ALL');
   const [selectedOutcome, setSelectedOutcome] = useState<string>('ALL');
+  const [density, setDensity] = useState<DensityMode>(() =>
+    readDensityPreference(REPORT_DENSITY_STORAGE_KEY)
+  );
+  const [perPage, setPerPage] = useState<PerPageOption>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
 
   useEffect(() => {
     if (!id) {
@@ -99,6 +118,26 @@ export const ExamResultReportPage: React.FC = () => {
       return true;
     });
   }, [reviews, selectedSection, selectedOutcome]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedSection, selectedOutcome, perPage]);
+
+  const {
+    items: paginatedReviews,
+    totalPages,
+    safePage,
+  } = useMemo(
+    () => paginateItems(filteredReviews, currentPage, perPage),
+    [filteredReviews, currentPage, perPage]
+  );
+
+  const isCompact = density === 'compact';
+
+  const handleDensityChange = (mode: DensityMode) => {
+    setDensity(mode);
+    saveDensityPreference(REPORT_DENSITY_STORAGE_KEY, mode);
+  };
 
   const handleDownloadCsv = async () => {
     if (!reportData?.result?.id) return;
@@ -208,7 +247,7 @@ export const ExamResultReportPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-shrink-0">
+          <div className="no-print flex items-center gap-2.5 flex-shrink-0">
             {reportData.result?.id && (
               <button
                 onClick={handleDownloadCsv}
@@ -311,6 +350,37 @@ export const ExamResultReportPage: React.FC = () => {
               <span className="text-lg font-mono font-bold text-slate-200">{report.total_unanswered}</span>
             </div>
           </div>
+
+          {/* Pagination Footer */}
+          {filteredReviews.length > 0 && (
+            <div className="no-print mt-6 pt-4 border-t border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#475569]">
+              <span>
+                Showing {(safePage - 1) * perPage + 1}–
+                {Math.min(safePage * perPage, filteredReviews.length)} of {filteredReviews.length} questions
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-slate-100 disabled:opacity-40 transition"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Previous
+                </button>
+                <span className="font-mono font-semibold px-2">
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-slate-100 disabled:opacity-40 transition"
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Section-wise Performance Cards */}
@@ -366,6 +436,37 @@ export const ExamResultReportPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Pagination Footer */}
+          {filteredReviews.length > 0 && (
+            <div className="no-print mt-6 pt-4 border-t border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#475569]">
+              <span>
+                Showing {(safePage - 1) * perPage + 1}–
+                {Math.min(safePage * perPage, filteredReviews.length)} of {filteredReviews.length} questions
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-slate-100 disabled:opacity-40 transition"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Previous
+                </button>
+                <span className="font-mono font-semibold px-2">
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-slate-100 disabled:opacity-40 transition"
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Detailed Question Review Pane */}
@@ -378,8 +479,55 @@ export const ExamResultReportPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Filter Controls */}
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Filter, Density & Pagination Controls */}
+            <div className="no-print flex flex-wrap items-center gap-3">
+              {/* Density Toggle */}
+              <div
+                className="inline-flex items-center bg-[#F1F5F9] border border-[#CBD5E1] rounded-lg p-0.5 text-xs"
+                role="group"
+                aria-label="Question breakdown density"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleDensityChange('compact')}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                    density === 'compact'
+                      ? 'bg-[#0F172A] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  Compact
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDensityChange('relaxed')}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                    density === 'relaxed'
+                      ? 'bg-[#0F172A] text-white'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  Relaxed
+                </button>
+              </div>
+
+              {/* Per-Page Selector */}
+              <label className="inline-flex items-center gap-1.5 text-xs text-[#475569] font-medium">
+                <span>Per page:</span>
+                <select
+                  aria-label="Questions per page"
+                  value={perPage}
+                  onChange={(e) => setPerPage(Number(e.target.value) as PerPageOption)}
+                  className="px-2 py-1 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                >
+                  {PER_PAGE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               {/* Section Filter */}
               {sectionTitles.length > 1 && (
                 <div className="flex items-center gap-1.5 bg-[#F1F5F9] border border-[#CBD5E1] rounded-lg p-1 text-xs">
@@ -428,22 +576,52 @@ export const ExamResultReportPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Analytic Color Bands Legend */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-4 text-xs">
+            <span className="font-semibold text-[#475569]">Analytic Bands:</span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold border bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30">
+              Strong
+            </span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold border bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30">
+              Trap
+            </span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold border bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30">
+              Slow
+            </span>
+          </div>
+
           {/* Question List */}
-          <div className="divide-y divide-[#CBD5E1] mt-6 space-y-6">
-            {filteredReviews.length > 0 ? (
-              filteredReviews.map((rev, index) => {
+          <div className={isCompact ? 'mt-4 space-y-3' : 'mt-6 space-y-5'}>
+            {paginatedReviews.length > 0 ? (
+              paginatedReviews.map((rev, index) => {
+                const globalIndex = (safePage - 1) * perPage + index;
                 const marksAwarded = Number(rev.marks_awarded ?? rev.marks ?? 0);
                 const isPositive = marksAwarded > 0;
                 const isNegative = marksAwarded < 0;
+                const analyticTag = computeAnalyticTag(rev);
+                const tagMeta = ANALYTIC_TAG_META[analyticTag];
 
                 return (
-                  <div key={rev.question_id || index} className="pt-6 first:pt-0">
-                    <div className="flex items-start justify-between gap-4 mb-3">
-                      <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] font-mono font-bold text-sm flex items-center justify-center">
-                          {index + 1}
+                  <div
+                    key={rev.question_id || globalIndex}
+                    className={`print-break-inside-avoid rounded-xl border border-[#CBD5E1] bg-white ${tagMeta.borderClass} ${
+                      isCompact ? 'p-3.5' : 'p-5'
+                    }`}
+                    style={{ borderLeftColor: tagMeta.hex }}
+                  >
+                    <div className={`flex flex-wrap items-start justify-between gap-3 ${isCompact ? 'mb-2' : 'mb-3'}`}>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] font-mono font-bold text-xs flex items-center justify-center">
+                          {globalIndex + 1}
                         </span>
                         {getOutcomeBadge(rev.outcome)}
+                        {analyticTag !== 'neutral' && (
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${tagMeta.badgeClass}`}
+                          >
+                            {tagMeta.label}
+                          </span>
+                        )}
                         {rev.section && (
                           <span className="text-xs text-[#475569] font-medium">
                             • Section: {rev.section}
@@ -472,8 +650,12 @@ export const ExamResultReportPage: React.FC = () => {
                     </div>
 
                     {/* Question Content */}
-                    <div className="bg-[#F8FAFC] rounded-xl p-4 sm:p-5 border border-[#CBD5E1] mb-4 text-sm font-medium text-[#0F172A]">
-                      <MathRenderer content={rev.question_text || rev.content_text || `Question ${index + 1}`} />
+                    <div
+                      className={`bg-[#F8FAFC] rounded-xl border border-[#CBD5E1] text-sm font-medium text-[#0F172A] ${
+                        isCompact ? 'p-3 mb-2.5' : 'p-4 sm:p-5 mb-4'
+                      }`}
+                    >
+                      <MathRenderer content={rev.question_text || rev.content_text || `Question ${globalIndex + 1}`} />
                     </div>
 
                     {/* Choices / Responses Comparison */}
@@ -531,6 +713,37 @@ export const ExamResultReportPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Pagination Footer */}
+          {filteredReviews.length > 0 && (
+            <div className="no-print mt-6 pt-4 border-t border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#475569]">
+              <span>
+                Showing {(safePage - 1) * perPage + 1}–
+                {Math.min(safePage * perPage, filteredReviews.length)} of {filteredReviews.length} questions
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-slate-100 disabled:opacity-40 transition"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Previous
+                </button>
+                <span className="font-mono font-semibold px-2">
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white font-semibold text-[#0F172A] hover:bg-slate-100 disabled:opacity-40 transition"
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       </main>
     </div>
