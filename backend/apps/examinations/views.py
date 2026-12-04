@@ -1,8 +1,9 @@
+import copy
 import uuid
 from django.conf import settings
 from django.utils.dateparse import parse_datetime
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Max, Q, Sum
 from django.utils import timezone
 from .candidates import candidate_examinations
 from rest_framework import status, generics, exceptions
@@ -19,7 +20,7 @@ from .models import (
 from .serializers import (
     ExaminationSerializer,
 )
-from apps.question_bank.models import QuestionBank
+from apps.question_bank.models import Option, Question, QuestionBank
 from apps.question_bank.serializers import QuestionSerializer
 from apps.organizations.models import Batch, ExaminationCenter
 from apps.accounts.models import User, UserRole
@@ -445,3 +446,116 @@ class UnlockResultsView(APIView):
             'unlocked_count': len(unlocked_keys),
             'evaluated_count': evaluated_count,
         }, status=status.HTTP_200_OK)
+
+
+class AddQuestionToExamView(APIView):
+    """Attach or clone a question into an examination's question_paper bank."""
+    permission_classes = [IsAuthenticated, IsActiveTenantMember, IsOrgAdminOrFaculty]
+
+    @transaction.atomic
+    def post(self, request, id):
+        tenant = require_tenant(request)
+        if not is_valid_uuid(id):
+            return Response({
+                'status': 'ERROR',
+                'code': 'NOT_FOUND',
+                'message': f'Examination {id} not found.',
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        exam = Examination.all_objects.select_for_update().filter(id=id, organization=tenant).first()
+        if not exam:
+            return Response({
+                'status': 'ERROR',
+                'code': 'NOT_FOUND',
+                'message': f'Examination {id} not found.',
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        question_id = request.data.get('question_id')
+        if not question_id or not is_valid_uuid(question_id):
+            return Response({
+                'status': 'ERROR',
+                'code': 'INVALID_QUESTION_ID',
+                'message': 'A valid question_id UUID is required.',
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        source_question = (
+            Question.objects.select_related('question_bank')
+            .prefetch_related('options', 'tags')
+            .filter(id=question_id, question_bank__organization=tenant)
+            .first()
+        )
+        if not source_question:
+            return Response({
+                'status': 'ERROR',
+                'code': 'QUESTION_NOT_FOUND',
+                'message': f'Question {question_id} not found.',
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        paper = exam.question_paper
+        if paper is None:
+            paper = QuestionBank.objects.create(
+                organization=tenant,
+                name=f'{exam.name} Paper',
+                created_by=request.user if request.user.is_authenticated else None,
+            )
+            exam.question_paper = paper
+            exam.save(update_fields=['question_paper', 'updated_at'])
+
+        if source_question.question_bank_id == paper.id:
+            invalidate_exam_delivery_cache(exam.id)
+            return Response({
+                'status': 'SUCCESS',
+                'already_present': True,
+                'exam_id': str(exam.id),
+                'question_bank_id': str(paper.id),
+                'question': QuestionSerializer(source_question).data,
+            }, status=status.HTTP_200_OK)
+
+        next_number = (paper.questions.aggregate(max_num=Max('question_number'))['max_num'] or 0) + 1
+        cloned_question = Question.objects.create(
+            question_bank=paper,
+            section_name=source_question.section_name,
+            question_number=next_number,
+            question_type=source_question.question_type,
+            content_text=source_question.content_text,
+            content_html=source_question.content_html,
+            image_url=source_question.image_url,
+            raw_image_url=source_question.raw_image_url,
+            explanation=source_question.explanation,
+            difficulty=source_question.difficulty,
+            key=source_question.key,
+            encrypted_answer_payload=copy.deepcopy(source_question.encrypted_answer_payload),
+            positive_marks=source_question.positive_marks,
+            negative_marks=source_question.negative_marks,
+            partial_marks=source_question.partial_marks,
+            is_cancelled=source_question.is_cancelled,
+            numerical_min=source_question.numerical_min,
+            numerical_max=source_question.numerical_max,
+            coding_language=source_question.coding_language,
+            code_boilerplate=source_question.code_boilerplate,
+            test_cases=copy.deepcopy(source_question.test_cases),
+            upload_metadata=copy.deepcopy(source_question.upload_metadata),
+        )
+        Option.objects.bulk_create([
+            Option(
+                question=cloned_question,
+                option_key=opt.option_key,
+                content_text=opt.content_text,
+                content_html=opt.content_html,
+                is_correct=opt.is_correct,
+                order=opt.order,
+            )
+            for opt in source_question.options.all()
+        ])
+        if source_question.tags.exists():
+            cloned_question.tags.set(source_question.tags.all())
+
+        invalidate_exam_delivery_cache(exam.id)
+
+        return Response({
+            'status': 'SUCCESS',
+            'already_present': False,
+            'exam_id': str(exam.id),
+            'question_bank_id': str(paper.id),
+            'question': QuestionSerializer(cloned_question).data,
+        }, status=status.HTTP_201_CREATED)

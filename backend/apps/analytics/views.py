@@ -1,4 +1,5 @@
 import csv
+import uuid
 from decimal import Decimal
 
 from django.db import transaction
@@ -12,10 +13,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import IsOrgAdminOrFaculty, IsTenantMember
+from apps.accounts.permissions import IsOrgAdmin, IsOrgAdminOrFaculty, IsTenantMember
 from apps.engine.models import AttemptStatus, ExaminationAttempt
 from apps.examinations.models import Examination, ExaminationStatus
 
+from .mind import generate_mind_chunk
 from .models import QuestionResponseReview, Result, Scorecard, SectionScore
 from .serializers import (
     QuestionReviewSerializer,
@@ -350,3 +352,156 @@ class ExaminationReportView(StaffExaminationView):
             'sections': list(sections),
             'questions': list(questions),
         })
+
+
+class MindChunkView(APIView):
+    """Admin-only diagnostic endpoint returning Mind Chunk JSON + Markdown prompt."""
+    permission_classes = [IsAuthenticated, IsTenantMember, IsOrgAdmin]
+
+    def get(self, request):
+        organization = getattr(request, 'tenant', None) or getattr(request.user, 'organization', None)
+        payload = generate_mind_chunk(organization)
+        return Response(payload, status=status.HTTP_200_OK)
+
+
+def _compute_analytic_tag(review: QuestionResponseReview) -> str:
+    """Classify a question review into 'strong', 'trap', 'slow', or 'neutral'."""
+    if review.outcome in (QuestionResponseReview.Outcome.CORRECT, QuestionResponseReview.Outcome.CANCELLED):
+        return 'strong'
+    if review.marks < 0:
+        return 'trap'
+    if (
+        review.time_spent_seconds > 120
+        and review.outcome in (QuestionResponseReview.Outcome.INCORRECT, QuestionResponseReview.Outcome.UNANSWERED)
+    ):
+        return 'slow'
+    return 'neutral'
+
+
+class ResultsExportView(APIView):
+    """Staff-only structured results export supporting monthly, student, and selected scopes."""
+    permission_classes = [IsAuthenticated, IsTenantMember, IsOrgAdminOrFaculty]
+
+    def get(self, request):
+        scope = (request.query_params.get('scope') or 'monthly').strip().lower()
+        if scope not in ('monthly', 'student', 'selected'):
+            return Response(
+                {'detail': 'Invalid scope. Must be one of: monthly, student, selected.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        qs = Result.objects.select_related(
+            'attempt',
+            'attempt__user',
+            'attempt__examination',
+            'scorecard',
+        ).prefetch_related(
+            'scorecard__sections__reviews__question',
+        ).order_by('-evaluated_at', 'pk')
+
+        if not request.user.is_superadmin:
+            qs = qs.filter(attempt__examination__organization_id=request.user.organization_id)
+        elif getattr(request, 'tenant', None):
+            qs = qs.filter(attempt__examination__organization=request.tenant)
+
+        if scope == 'monthly':
+            month_raw = (request.query_params.get('month') or '').strip()
+            if month_raw:
+                parts = month_raw.split('-')
+                if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+                    return Response(
+                        {'detail': 'month must be in YYYY-MM format.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                year, month_num = int(parts[0]), int(parts[1])
+                if not (1 <= month_num <= 12):
+                    return Response(
+                        {'detail': 'month must be in YYYY-MM format.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                qs = qs.filter(
+                    Q(attempt__submitted_at__year=year, attempt__submitted_at__month=month_num)
+                    | Q(attempt__submitted_at__isnull=True, evaluated_at__year=year, evaluated_at__month=month_num)
+                )
+        elif scope == 'student':
+            student_id = (request.query_params.get('student_id') or '').strip()
+            if not student_id:
+                return Response(
+                    {'detail': 'student_id is required when scope=student.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            try:
+                uuid.UUID(student_id)
+            except ValueError:
+                return Response(
+                    {'detail': 'Invalid student_id UUID.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            qs = qs.filter(attempt__user_id=student_id)
+        elif scope == 'selected':
+            attempt_ids_raw = (request.query_params.get('attempt_ids') or '').strip()
+            raw_items = [item.strip() for item in attempt_ids_raw.split(',') if item.strip()]
+            if not raw_items:
+                return Response(
+                    {'detail': 'attempt_ids is required when scope=selected.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            try:
+                attempt_ids = [str(uuid.UUID(item)) for item in raw_items]
+            except ValueError:
+                return Response(
+                    {'detail': 'One or more attempt_ids are invalid UUIDs.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            qs = qs.filter(attempt_id__in=attempt_ids)
+
+        rows = []
+        for result in qs:
+            attempt = result.attempt
+            scorecard = getattr(result, 'scorecard', None)
+            question_rows = []
+            if scorecard is not None:
+                for section in scorecard.sections.all():
+                    for rev in section.reviews.all():
+                        q = rev.question
+                        question_rows.append({
+                            'question_id': str(rev.question_id) if rev.question_id else None,
+                            'question_number': q.question_number if q else None,
+                            'section': section.title,
+                            'content_text': q.content_text if q else '',
+                            'question_type': q.question_type if q else '',
+                            'outcome': rev.outcome,
+                            'marks': float(rev.marks),
+                            'time_spent_seconds': rev.time_spent_seconds,
+                            'selected_options': rev.selected_options,
+                            'submitted_value': rev.submitted_value,
+                            'answer': rev.answer,
+                            'analytic_tag': _compute_analytic_tag(rev),
+                        })
+
+            rows.append({
+                'result_id': str(result.id),
+                'attempt_id': str(attempt.id),
+                'student_id': str(attempt.user_id),
+                'student_name': attempt.user.get_full_name() or attempt.user.username,
+                'student_username': attempt.user.username,
+                'exam_id': str(attempt.examination_id),
+                'exam_name': attempt.examination.name,
+                'submitted_at': attempt.submitted_at.isoformat() if attempt.submitted_at else None,
+                'evaluated_at': result.evaluated_at.isoformat() if result.evaluated_at else None,
+                'total_score': float(result.total_score),
+                'maximum_score': float(result.maximum_score),
+                'penalty': float(result.penalty),
+                'score_percentage': float(scorecard.score_percentage) if scorecard else 0.0,
+                'passed': scorecard.passed if scorecard else None,
+                'rank': result.rank,
+                'percentile': float(result.percentile) if result.percentile is not None else None,
+                'questions': question_rows,
+            })
+
+        return Response({
+            'status': 'SUCCESS',
+            'scope': scope,
+            'count': len(rows),
+            'results': rows,
+        }, status=status.HTTP_200_OK)

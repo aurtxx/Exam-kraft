@@ -15,4 +15,6 @@ urlpatterns = [
     path('examinations/<uuid:exam_id>/report/', views.ExaminationReportView.as_view(), name='report'),
     path('examinations/<uuid:exam_id>/results/', views.ExaminationResultsView.as_view(), name='exam-results'),
     path('attempts/<uuid:id>/report/', views.AttemptReportView.as_view(), name='attempt-report'),
+    path('mind-chunk/', views.MindChunkView.as_view(), name='mind-chunk'),
+    path('results-export/', views.ResultsExportView.as_view(), name='results-export'),
 ]

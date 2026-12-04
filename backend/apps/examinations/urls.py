@@ -6,6 +6,7 @@ from .views import (
     PublishExaminationView,
     StaffPreviewView,
     UnlockResultsView,
+    AddQuestionToExamView,
 )
 from apps.engine.views import StartAttemptView
 from apps.analytics.views import EvaluateExaminationView, ExaminationResultsView
@@ -18,6 +19,7 @@ urlpatterns = [
     path('<uuid:id>/publish/', PublishExaminationView.as_view(), name='examinations-publish'),
     path('<uuid:id>/preview/', StaffPreviewView.as_view(), name='examinations-preview'),
     path('<uuid:id>/unlock-results/', UnlockResultsView.as_view(), name='examinations-unlock-results'),
+    path('<uuid:id>/add-question/', AddQuestionToExamView.as_view(), name='examinations-add-question'),
     path('<uuid:exam_id>/evaluate/', EvaluateExaminationView.as_view(), name='examinations-evaluate'),
     path('<uuid:exam_id>/results/', ExaminationResultsView.as_view(), name='examinations-results'),
 ]
