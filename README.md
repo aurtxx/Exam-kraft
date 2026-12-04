@@ -83,7 +83,10 @@ graph TD
 1. Fork or connect `https://github.com/aurtxx/Exam-kraft` on [dashboard.render.com](https://dashboard.render.com/).
 2. Choose **New → Blueprint**; Render reads [`render.yaml`](render.yaml) and provisions **PostgreSQL**, **Redis**, **Django + Daphne Backend** (auto-migrating and seeding demo users), and **React Frontend**.
 
-### 2. Air-Gapped LAN / Router WAN Docker Edition
+### 2. Windows 10/11 Docker Desktop Release
+Download **`Exam-Kraft-Windows-Docker.zip`** from [GitHub Releases](https://github.com/aurtxx/Exam-kraft/releases), extract it, and double-click **`scripts\windows\start_exam_kraft.bat`** (see [`docs/WINDOWS_DOCKER_GUIDE.md`](docs/WINDOWS_DOCKER_GUIDE.md)).
+
+### 3. Air-Gapped LAN / Router WAN Docker Edition (Linux / macOS)
 ```bash
 git clone https://github.com/aurtxx/Exam-kraft.git
 cd Exam-kraft

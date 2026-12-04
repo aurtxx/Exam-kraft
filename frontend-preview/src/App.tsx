@@ -8,8 +8,10 @@ import { CBTExamPreview } from './pages/CBTExamPreview';
 import { ResultPreview } from './pages/ResultPreview';
 import { ErrorPagesPreview } from './pages/ErrorPagesPreview';
 import { CompareDirectionsPreview } from './pages/CompareDirectionsPreview';
+import { LandingDocsPreview } from './pages/LandingDocsPreview';
 
-const NAV_ITEMS: { id: PreviewRoute | 'compare'; label: string }[] = [
+const NAV_ITEMS: { id: PreviewRoute | 'compare' | 'landing'; label: string }[] = [
+  { id: 'landing', label: 'Overview & Docker Docs' },
   { id: 'compare', label: 'Compare A / B / C' },
   { id: 'login', label: 'Login' },
   { id: 'admin', label: 'Admin Portal' },
@@ -22,10 +24,10 @@ const NAV_ITEMS: { id: PreviewRoute | 'compare'; label: string }[] = [
 ];
 
 export const App: React.FC = () => {
-  const [route, setRoute] = useState<PreviewRoute | 'compare'>('compare');
+  const [route, setRoute] = useState<PreviewRoute | 'compare' | 'landing'>('landing');
   const [role, setRole] = useState<PreviewRole>('STUDENT');
 
-  const navigate = (nextRoute: PreviewRoute | 'compare', nextRole?: PreviewRole) => {
+  const navigate = (nextRoute: PreviewRoute | 'compare' | 'landing', nextRole?: PreviewRole) => {
     if (nextRole) setRole(nextRole);
     setRoute(nextRoute);
   };
@@ -72,6 +74,7 @@ export const App: React.FC = () => {
       </header>
 
       <main className="flex-1">
+        {route === 'landing' && <LandingDocsPreview onNavigate={navigate} />}
         {route === 'compare' && <CompareDirectionsPreview onNavigate={navigate} />}
         {route === 'login' && <LoginPreview onNavigate={navigate} />}
         {route === 'admin' && <AdminPreview onNavigate={navigate} />}
