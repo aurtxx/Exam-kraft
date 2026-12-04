@@ -353,14 +353,7 @@ class QuestionDetailView(ProtectedDeletionMixin, generics.RetrieveUpdateDestroyA
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
-        response = super().update(request, *args, **kwargs)
-        invalidate_exam_delivery_cache_for_paper(self.kwargs.get('id'))
-        return response
-
-    def perform_destroy(self, instance):
-        paper_id = instance.id
-        super().perform_destroy(instance)
-        invalidate_exam_delivery_cache_for_paper(paper_id)
+        return super().update(request, *args, **kwargs)
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
