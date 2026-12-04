@@ -13,12 +13,68 @@ if not SECRET_KEY:
         raise RuntimeError('SECRET_KEY is required when DEBUG=False')
     SECRET_KEY = 'django-insecure-exam-kraft-dev-secret-key-m1-2026'
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*' if DEBUG else 'localhost').split(',')
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get('CSRF_TRUSTED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000').split(',')
-    if origin.strip()
-]
+def _build_host_and_cors_config(env=None, debug=False):
+    """Build ALLOWED_HOSTS, CORS, and CSRF_TRUSTED_ORIGINS settings, supporting LAN_MODE=1."""
+    environ = env if env is not None else os.environ
+    lan_mode = environ.get('LAN_MODE') == '1'
+
+    if lan_mode:
+        allowed_hosts = ['*']
+        cors_allow_all_origins = True
+    else:
+        raw_hosts = environ.get('ALLOWED_HOSTS') or ('*' if debug else 'localhost')
+        allowed_hosts = [h.strip() for h in raw_hosts.split(',') if h.strip()]
+        cors_allow_all_origins = False
+
+    default_origins = (
+        'http://localhost:5173,http://127.0.0.1:5173,'
+        'http://localhost:3000,http://127.0.0.1:3000'
+    )
+    cors_allowed_origins = [
+        origin.strip()
+        for origin in (environ.get('CORS_ALLOWED_ORIGINS') or default_origins).split(',')
+        if origin.strip()
+    ]
+    csrf_trusted_origins = [
+        origin.strip()
+        for origin in (environ.get('CSRF_TRUSTED_ORIGINS') or default_origins).split(',')
+        if origin.strip()
+    ]
+
+    http_port = environ.get('HTTP_PORT', '').strip()
+    extra_hosts = ['localhost', '127.0.0.1'] if lan_mode else []
+    host_vars = ('PUBLIC_HOST', 'LAN_IP') if lan_mode else ('PUBLIC_HOST',)
+    for var in host_vars:
+        val = environ.get(var, '').strip()
+        if val:
+            for item in val.split(','):
+                item = item.strip()
+                if item and item not in extra_hosts:
+                    extra_hosts.append(item)
+
+    for host in extra_hosts:
+        for scheme in ('http', 'https'):
+            origin = f'{scheme}://{host}'
+            if origin not in csrf_trusted_origins:
+                csrf_trusted_origins.append(origin)
+            if http_port and http_port not in ('80', '443'):
+                port_origin = f'{scheme}://{host}:{http_port}'
+                if port_origin not in csrf_trusted_origins:
+                    csrf_trusted_origins.append(port_origin)
+
+    return {
+        'LAN_MODE': lan_mode,
+        'ALLOWED_HOSTS': allowed_hosts,
+        'CORS_ALLOW_ALL_ORIGINS': cors_allow_all_origins,
+        'CORS_ALLOWED_ORIGINS': cors_allowed_origins,
+        'CSRF_TRUSTED_ORIGINS': csrf_trusted_origins,
+    }
+
+
+_host_cors_cfg = _build_host_and_cors_config(os.environ, debug=DEBUG)
+LAN_MODE = _host_cors_cfg['LAN_MODE']
+ALLOWED_HOSTS = _host_cors_cfg['ALLOWED_HOSTS']
+CSRF_TRUSTED_ORIGINS = _host_cors_cfg['CSRF_TRUSTED_ORIGINS']
 HTTPS_ENABLED = os.environ.get('HTTPS_ENABLED') == '1'
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SESSION_COOKIE_SECURE = HTTPS_ENABLED
@@ -246,14 +302,8 @@ SIMPLE_JWT = {
 }
 
 # CORS Configuration
-CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get(
-        'CORS_ALLOWED_ORIGINS',
-        'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000',
-    ).split(',')
-    if origin.strip()
-]
+CORS_ALLOW_ALL_ORIGINS = _host_cors_cfg['CORS_ALLOW_ALL_ORIGINS']
+CORS_ALLOWED_ORIGINS = _host_cors_cfg['CORS_ALLOWED_ORIGINS']
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-tenant-id',

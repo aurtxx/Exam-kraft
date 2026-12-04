@@ -1,0 +1,28 @@
+services:
+  migrate:
+    environment:
+      LAN_MODE: "1"
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      HTTP_PORT: ${HTTP_PORT:-80}
+
+  backend:
+    environment:
+      LAN_MODE: "1"
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      HTTP_PORT: ${HTTP_PORT:-80}
+
+  celery_worker:
+    environment:
+      LAN_MODE: "1"
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      HTTP_PORT: ${HTTP_PORT:-80}
+
+  celery_beat:
+    environment:
+      LAN_MODE: "1"
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      HTTP_PORT: ${HTTP_PORT:-80}
+
+  nginx:
+    ports:
+      - "0.0.0.0:${HTTP_PORT:-80}:80"

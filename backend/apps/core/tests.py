@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 from apps.accounts.models import User, UserRole
 from apps.core.views import _check_redis_ok
 from apps.organizations.models import Organization
-from config.settings import _build_caches
+from config.settings import _build_caches, _build_host_and_cors_config
 
 
 class SystemStatusAndCacheTests(TestCase):
@@ -137,3 +137,38 @@ class SystemStatusAndCacheTests(TestCase):
         data = res.json()
         self.assertEqual(data["status"], "error")
         self.assertIn("Redis unreachable", data["detail"])
+
+
+class HostAndCorsConfigTests(TestCase):
+    def test_lan_mode_allows_all_hosts_and_cors_origins(self):
+        cfg = _build_host_and_cors_config(
+            env={
+                "LAN_MODE": "1",
+                "ALLOWED_HOSTS": "localhost",
+                "PUBLIC_HOST": "192.168.1.50",
+                "HTTP_PORT": "8080",
+                "CSRF_TRUSTED_ORIGINS": "",
+            },
+            debug=False,
+        )
+        self.assertIn("*", cfg["ALLOWED_HOSTS"])
+        self.assertTrue(cfg["CORS_ALLOW_ALL_ORIGINS"])
+        self.assertIn("http://192.168.1.50", cfg["CSRF_TRUSTED_ORIGINS"])
+        self.assertIn("https://192.168.1.50", cfg["CSRF_TRUSTED_ORIGINS"])
+        self.assertIn("http://192.168.1.50:8080", cfg["CSRF_TRUSTED_ORIGINS"])
+        self.assertIn("https://192.168.1.50:8080", cfg["CSRF_TRUSTED_ORIGINS"])
+
+    def test_non_lan_mode_respects_allowed_hosts_and_disables_wildcard_cors(self):
+        cfg = _build_host_and_cors_config(
+            env={
+                "LAN_MODE": "0",
+                "ALLOWED_HOSTS": "exam.example.com,localhost",
+                "PUBLIC_HOST": "exam.example.com",
+                "CSRF_TRUSTED_ORIGINS": "",
+            },
+            debug=False,
+        )
+        self.assertEqual(cfg["ALLOWED_HOSTS"], ["exam.example.com", "localhost"])
+        self.assertFalse(cfg["CORS_ALLOW_ALL_ORIGINS"])
+        self.assertIn("https://exam.example.com", cfg["CSRF_TRUSTED_ORIGINS"])
+        self.assertIn("http://localhost:5173", cfg["CSRF_TRUSTED_ORIGINS"])
