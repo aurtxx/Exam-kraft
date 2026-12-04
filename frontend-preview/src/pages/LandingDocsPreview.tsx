@@ -115,6 +115,22 @@ export const LandingDocsPreview: React.FC<Props> = ({ onNavigate }) => {
               >
                 <Download className="w-4 h-4" /> Windows Docker Release
               </a>
+              <a
+                href="https://exam-kraft-frontend.onrender.com"
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-3 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-sm font-semibold flex items-center gap-2 transition-colors"
+              >
+                <Globe className="w-4 h-4" /> Live Render App
+              </a>
+              <a
+                href="https://exam-kraft-backend.onrender.com/api/v1/health/"
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-3 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white text-sm font-semibold"
+              >
+                Backend API Health
+              </a>
               <button
                 type="button"
                 onClick={() => onNavigate('compare')}

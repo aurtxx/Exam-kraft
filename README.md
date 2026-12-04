@@ -4,9 +4,11 @@
 
 **Open-Source, Post-Quantum-Secured CBT Examination Platform (JEE / NEET / NTA Pattern)**
 
-[![GitHub Pages Preview](https://img.shields.io/badge/Interactive%20UI%20Preview-GitHub%20Pages-2563EB?style=for-the-badge)](https://aurtxx.github.io/Exam-kraft/)
-[![Deploy to Render](https://img.shields.io/badge/Deploy%20Full%20Stack-Render.com-0F172A?style=for-the-badge)](https://render.com/deploy?repo=https://github.com/aurtxx/Exam-kraft)
-[![Live EC2 Demo](https://img.shields.io/badge/Live%20EC2%20Demo-54.198.114.68-16A34A?style=for-the-badge)](http://54.198.114.68/)
+[![Interactive UI Preview](https://img.shields.io/badge/Interactive%20UI%20Preview-GitHub%20Pages-2563EB?style=for-the-badge)](https://aurtxx.github.io/Exam-kraft/)
+[![Live Frontend (Render)](https://img.shields.io/badge/Live%20Frontend-Render.com-16A34A?style=for-the-badge)](https://exam-kraft-frontend.onrender.com)
+[![Live Backend API (Render)](https://img.shields.io/badge/Live%20Backend%20API-Render.com-0F172A?style=for-the-badge)](https://exam-kraft-backend.onrender.com/api/v1/health/)
+[![Windows Docker Release](https://img.shields.io/badge/Windows%20Docker-Release%20v2.0.0-4F46E5?style=for-the-badge)](https://github.com/aurtxx/Exam-kraft/releases)
+[![Deploy to Render](https://img.shields.io/badge/Deploy%20Full%20Stack-Blueprint-0D9488?style=for-the-badge)](https://render.com/deploy?repo=https://github.com/aurtxx/Exam-kraft)
 
 <br/>
 
