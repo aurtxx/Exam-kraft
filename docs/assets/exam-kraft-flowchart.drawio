@@ -1,0 +1,61 @@
+<mxfile host="app.diagrams.net" modified="2026-12-04T06:55:00.000Z" agent="Exam-Kraft" version="24.7.17">
+  <diagram id="exam-kraft-flow" name="Exam-Kraft Architecture &amp; User Flow">
+    <mxGraphModel dx="1220" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="login" value="Single Login (/login)&#xa;JWT + Tenant Header" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#2563EB;fontColor=#FFFFFF;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="30" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="router" value="Role Router (ProtectedRoutes)&#xa;403 AccessDenied on Mismatch" style="rhombus;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#0F172A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="120" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="login" target="router" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#0F172A;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="Admin Portal (/admin-portal)&#xa;1. Init ML-KEM-768 + RSA Vault&#xa;2. Manage Roles, Exams, Redis/DB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontColor=#0F172A;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="60" y="250" width="270" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher" value="Teacher Studio (/teacher)&#xa;1. Floating Capture (Enter + Type/Key Gate)&#xa;2. QBank Search + Drag &amp; Drop to Exam" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#0F172A;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="425" y="250" width="270" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="student" value="Student Portal (/student)&#xa;1. Readiness Lobby + Preload&#xa;2. NTA CBT (AES-GCM + Jitter Sync)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;fontColor=#0F172A;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="790" y="250" width="270" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="ORG_ADMIN" edge="1" parent="1" source="router" target="admin" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="FACULTY" edge="1" parent="1" source="router" target="teacher" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="STUDENT" edge="1" parent="1" source="router" target="student" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7C3AED;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vault" value="Post-Quantum Key Vault&#xa;(ML-KEM-768 + RSA-OAEP + AES-256-GCM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#4F46E5;fontColor=#0F172A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="240" y="380" width="300" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="offline" value="Offline Time-Over Lock (Upload Pending)&#xa;Reconnect -&gt; Upload -&gt; Purge IndexedDB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="775" y="380" width="300" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="teacher" target="vault" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#4F46E5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="student" target="offline" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#D97706;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eval" value="Admin Super-Password Unlock -&gt; In-Memory Grading&#xa;Auto-LaTeX Highlighted PDF + Mind Chunk AI Diagnostics" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#16A34A;fontColor=#FFFFFF;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="490" width="440" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="admin" target="eval" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="vault" target="eval" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#4F46E5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="offline" target="eval" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#D97706;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

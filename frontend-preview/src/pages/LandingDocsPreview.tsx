@@ -6,10 +6,13 @@ import {
   Copy,
   Cpu,
   Download,
+  ExternalLink,
+  GitBranch,
   Globe,
   HardDrive,
   KeyRound,
   Lock,
+  Mail,
   Monitor,
   Play,
   Server,
@@ -306,6 +309,112 @@ export const LandingDocsPreview: React.FC<Props> = ({ onNavigate }) => {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Draw.io Project Flowchart Section */}
+      <section className="max-w-7xl mx-auto px-4 md:px-8 pb-12">
+        <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#CBD5E1] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#2563EB] flex items-center gap-1.5">
+                <GitBranch className="w-3.5 h-3.5" /> Project Flowchart (Draw.io)
+              </span>
+              <h2 className="text-lg font-extrabold text-[#0F172A] mt-0.5">
+                End-to-End Architecture &amp; Role Workflow
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="https://app.diagrams.net/?url=https://raw.githubusercontent.com/aurtxx/Exam-kraft/main/docs/assets/exam-kraft-flowchart.drawio"
+                target="_blank"
+                rel="noreferrer"
+                className="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> Open in Draw.io
+              </a>
+              <a
+                href="https://github.com/aurtxx/Exam-kraft/blob/main/docs/assets/exam-kraft-flowchart.drawio"
+                target="_blank"
+                rel="noreferrer"
+                className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F172A]"
+              >
+                View .drawio XML
+              </a>
+            </div>
+          </div>
+
+          <div className="p-6 space-y-4">
+            <div className="flex flex-col items-center space-y-3 text-xs">
+              <div className="px-5 py-2.5 rounded-lg bg-[#0F172A] text-white font-bold border border-[#2563EB]">
+                Single Login (/login) • JWT + Tenant Header → Role Router (403 on Mismatch)
+              </div>
+              <div className="text-slate-400 font-mono">▼</div>
+              <div className="grid md:grid-cols-3 gap-4 w-full">
+                <div className="p-4 rounded-xl border-2 border-[#2563EB] bg-[#EFF6FF]/60 space-y-1">
+                  <div className="font-bold text-[#0F172A]">Admin (/admin-portal)</div>
+                  <div className="text-[#475569]">1. Init ML-KEM-768 + RSA Vault</div>
+                  <div className="text-[#475569]">2. Roles, Exams, Redis/DB Health</div>
+                </div>
+                <div className="p-4 rounded-xl border-2 border-[#16A34A] bg-emerald-50/50 space-y-1">
+                  <div className="font-bold text-[#0F172A]">Teacher (/teacher)</div>
+                  <div className="text-[#475569]">1. Capture Helper (Enter + Type/Key Gate)</div>
+                  <div className="text-[#475569]">2. QBank Search + Drag &amp; Drop to Exam</div>
+                </div>
+                <div className="p-4 rounded-xl border-2 border-[#7C3AED] bg-violet-50/50 space-y-1">
+                  <div className="font-bold text-[#0F172A]">Student (/student)</div>
+                  <div className="text-[#475569]">1. Readiness Lobby + Preload</div>
+                  <div className="text-[#475569]">2. NTA CBT (AES-GCM + Jitter Sync)</div>
+                </div>
+              </div>
+              <div className="text-slate-400 font-mono">▼</div>
+              <div className="grid md:grid-cols-2 gap-4 w-full">
+                <div className="p-3.5 rounded-lg bg-indigo-50 border border-indigo-300 text-center font-semibold text-[#0F172A]">
+                  Post-Quantum Key Vault (ML-KEM-768 + RSA-OAEP + AES-256-GCM)
+                </div>
+                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-300 text-center font-semibold text-[#0F172A]">
+                  Offline Time-Over Lock (Upload Pending) → Reconnect → Purge Cache
+                </div>
+              </div>
+              <div className="text-slate-400 font-mono">▼</div>
+              <div className="px-6 py-3 rounded-lg bg-[#0F172A] text-white font-bold border border-[#16A34A] text-center">
+                Admin Super-Password Unlock → In-Memory Grading → Auto-LaTeX PDF &amp; Mind Chunk AI Diagnostics
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Email Delivery Configuration */}
+      <section className="max-w-7xl mx-auto px-4 md:px-8 pb-12">
+        <div className="bg-white rounded-xl border border-[#CBD5E1] shadow-sm p-6 space-y-4">
+          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#2563EB]">
+            <Mail className="w-4 h-4" /> Email Delivery Configuration (SMTP / Gmail App Password)
+          </div>
+          <p className="text-xs text-[#475569]">
+            Django automatically uses <code>django.core.mail.backends.smtp.EmailBackend</code> when{' '}
+            <code>EMAIL_HOST_USER</code> and <code>EMAIL_HOST_PASSWORD</code> are set in{' '}
+            <code>.env</code>, and falls back to <code>console.EmailBackend</code> in air-gapped
+            LAN mode.
+          </p>
+          <div className="grid md:grid-cols-2 gap-4">
+            <pre className="bg-[#0F172A] text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto leading-relaxed">{`# Add to .env or .env.lan (never commit passwords)
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=your-institute@gmail.com
+EMAIL_HOST_PASSWORD=xxxx-xxxx-xxxx-xxxx
+DEFAULT_FROM_EMAIL=Exam-Kraft <your-institute@gmail.com>`}</pre>
+            <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] text-xs space-y-2 text-[#475569]">
+              <div className="font-bold text-[#0F172A]">Gmail App Password Steps:</div>
+              <ol className="list-decimal list-inside space-y-1">
+                <li>Enable 2-Step Verification at <code>myaccount.google.com</code>.</li>
+                <li>Open <strong>Security → App Passwords</strong> and create one for <em>Mail</em>.</li>
+                <li>Paste the 16-character App Password into <code>EMAIL_HOST_PASSWORD</code>.</li>
+                <li>Restart Docker: <code>docker compose up -d</code>.</li>
+              </ol>
             </div>
           </div>
         </div>
