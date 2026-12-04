@@ -1,6 +1,6 @@
-# User Workflows Specification: EZExam Platform
+# User Workflows Specification: Exam-Kraft Platform
 
-**Investigation Target**: EZExam Examination Platform  
+**Investigation Target**: Exam-Kraft Examination Platform  
 **Document**: Core User Workflows & Operational Lifecycles  
 **Author**: Browser Exploration Specialist (Agent 1)  
 **Status**: Complete Architectural Specification
@@ -36,7 +36,7 @@ This workflow establishes the organizational hierarchy, user personas, physical/
 - **Actor**: System SuperAdmin / Organization Administrator.
 - **Route**: `/settings/`, `/profile/`
 - **Actions**:
-  1. Define Organization metadata: Name, Organization Code, Contact Details, Primary Domain/Subdomain (`<slug>.ezexam.in`).
+  1. Define Organization metadata: Name, Organization Code, Contact Details, Primary Domain/Subdomain (`<slug>.exam-kraft.in`).
   2. Upload institutional branding: Favicon (`favicon.png`), Navigation Logo (`logo.png`), Login Banner Background.
   3. Configure global policies: Session timeout limit, Default timezone (`Asia/Kolkata`), SMS/Email OTP notification gateway credentials.
 - **Invariants**:

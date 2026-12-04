@@ -1,1 +1,1 @@
-"""EZExam E2E Test Suite Package."""
+"""Exam-Kraft E2E Test Suite Package."""

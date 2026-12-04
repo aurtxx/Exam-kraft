@@ -1,15 +1,15 @@
-The orchestrator must establish the following specialized agents and coordinate their work: Agent 0 (Chief Architect and Team Manager), Agent 1 (Browser Exploration Specialist), Agent 2 (UI/UX Reconstruction Engineer), Agent 3 (System Architecture Analyst), Agent 4 (Database Architect), Agent 5 (Backend Engineering Specialist), Agent 6 (Examination Engine Specialist), Agent 7 (Frontend Engineering Specialist), Agent 8 (Quality Assurance and Security Engineer), and Agent 9 (DevOps and Deployment Engineer). Systematically investigate the authorized, user-visible functionality of the EZExam examination web application currently authenticated in the browser at https://ezexamqwertyuiop.ezexam.in/staff, and independently reconstruct a fully functional, self-hosted full-stack examination platform with equivalent workflows, interface structure, feature coverage, and user experience.
+The orchestrator must establish the following specialized agents and coordinate their work: Agent 0 (Chief Architect and Team Manager), Agent 1 (Browser Exploration Specialist), Agent 2 (UI/UX Reconstruction Engineer), Agent 3 (System Architecture Analyst), Agent 4 (Database Architect), Agent 5 (Backend Engineering Specialist), Agent 6 (Examination Engine Specialist), Agent 7 (Frontend Engineering Specialist), Agent 8 (Quality Assurance and Security Engineer), and Agent 9 (DevOps and Deployment Engineer). Systematically investigate the authorized, user-visible functionality of the Exam-Kraft examination web application currently authenticated in the browser at https://exam-kraftqwertyuiop.exam-kraft.in/staff, and independently reconstruct a fully functional, self-hosted full-stack examination platform with equivalent workflows, interface structure, feature coverage, and user experience.
 
-Working directory: ~/teamwork_projects/ezexam_reconstruction
+Working directory: ~/teamwork_projects/exam-kraft_reconstruction
 Integrity mode: development
 
 ## Reference Material
-- Authenticated reference web application in active browser session at https://ezexamqwertyuiop.ezexam.in/staff
+- Authenticated reference web application in active browser session at https://exam-kraftqwertyuiop.exam-kraft.in/staff
 
 ## Requirements
 
 ### R1. Application Discovery and Research Documentation
-Systematically explore all authorized and accessible pages of the reference application at https://ezexamqwertyuiop.ezexam.in/staff using the active browser session, without modifying live reference data, accessing unauthorized roles, or copying proprietary code. Establish and maintain the required research and management documentation across `research/` and `management/`, including route inventories, feature matrices, observable API contracts, database designs, and workflow analyses.
+Systematically explore all authorized and accessible pages of the reference application at https://exam-kraftqwertyuiop.exam-kraft.in/staff using the active browser session, without modifying live reference data, accessing unauthorized roles, or copying proprietary code. Establish and maintain the required research and management documentation across `research/` and `management/`, including route inventories, feature matrices, observable API contracts, database designs, and workflow analyses.
 
 ### R2. Full-Stack System Architecture and Data Isolation
 Reconstruct the application as an independent modular monolith using React, TypeScript, Vite, and Tailwind CSS for the frontend, Django and Django REST Framework (with Channels and Celery where justified) for the backend, PostgreSQL for persistence, and Docker Compose with Nginx. Implement independent authentication, session management, and organization-level data isolation without using mock APIs or relying on reference application servers.

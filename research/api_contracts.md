@@ -1,4 +1,4 @@
-# EZExam Reconstruction — Observable API Contracts Specification
+# Exam-Kraft Reconstruction — Observable API Contracts Specification
 
 **Document Version**: 1.0.0  
 **Status**: Specification Complete  
@@ -10,7 +10,7 @@
 
 ## 1. Architectural Overview & Protocols
 
-The EZExam platform follows a hybrid communication architecture:
+The Exam-Kraft platform follows a hybrid communication architecture:
 1. **RESTful HTTP/2 APIs**: Used for authentication, administrative operations, question paper authoring, candidate assignments, student batch management, and evaluation reporting. Standard response envelopes follow predictable JSON structures with HTTP status codes.
 2. **WebSocket (ASGI / Django Channels)**: Used during active candidate examination sessions for:
    - Server-authoritative timer synchronization.
@@ -88,9 +88,9 @@ Accept: application/json
     },
     "organization": {
       "id": "8b51d113-11ef-42d4-bbbb-f26e382d5a0c",
-      "slug": "ezexamqwertyuiop",
+      "slug": "exam-kraftqwertyuiop",
       "name": "Apex Engineering Academy",
-      "domain": "ezexamqwertyuiop.ezexam.in"
+      "domain": "exam-kraftqwertyuiop.exam-kraft.in"
     }
   }
   ```
@@ -220,7 +220,7 @@ Accept: application/json
   ```json
   {
     "title": "Apex National Academy",
-    "domain": "apex.ezexam.in",
+    "domain": "apex.exam-kraft.in",
     "allow_student_signup": false,
     "allow_student_pdf_download": true,
     "enable_video_assistance": false,
@@ -702,7 +702,7 @@ Accept: application/json
   ```
 
 #### 5. Real-Time WebSocket Channel Protocol
-- **Connection URL**: `wss://ezexamqwertyuiop.ezexam.in/ws/exam/{attempt_id}/?token={attempt_token}`
+- **Connection URL**: `wss://exam-kraftqwertyuiop.exam-kraft.in/ws/exam/{attempt_id}/?token={attempt_token}`
 - **Protocol Flow**:
   1. **Client -> Server: PING**:
      ```json

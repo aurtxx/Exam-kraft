@@ -1,6 +1,6 @@
 Implement approved audit fixes for "Exam-kraft" across batches based on independent review of Codex and internal audits, prioritizing preservation of working behavior, correctness, and polish. Run one batch at a time, starting with Batch 0 (Preflight), producing the required report and stopping after each batch.
 
-Working directory: /Users/aurtx/teamwork_projects/ezexam_reconstruction
+Working directory: /Users/aurtx/teamwork_projects/exam-kraft_reconstruction
 Integrity mode: development
 
 Audit inputs (read-only, never edit): audit_codex/ and audit_agy/

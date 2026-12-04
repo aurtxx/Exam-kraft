@@ -12,7 +12,7 @@ def test_superadmin_login(client):
     """F1.1: Superadmin login returns 200 OK, JWT access & refresh tokens, and SUPERADMIN role."""
     resp = client.post(
         "/api/v1/auth/login/",
-        json={"username": "superadmin@ezexam.in", "password": "SuperPassword123!"},
+        json={"username": "superadmin@exam-kraft.in", "password": "SuperPassword123!"},
     )
     assert resp.status_code == 200
     data = resp.json()
@@ -36,7 +36,7 @@ def test_org_admin_login(client):
     assert data["status"] == "SUCCESS"
     assert data["user"]["role"] == "ORG_ADMIN"
     assert "organization" in data
-    assert data["organization"]["slug"] == "ezexamqwertyuiop"
+    assert data["organization"]["slug"] == "exam-kraftqwertyuiop"
     assert data["organization"]["name"] == "Apex Engineering Academy"
 
 

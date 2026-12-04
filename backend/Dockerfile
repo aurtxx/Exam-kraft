@@ -4,10 +4,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-RUN groupadd --system ezexam && useradd --system --gid ezexam ezexam
-RUN mkdir -p /app/staticfiles /app/media && chown -R ezexam:ezexam /app
-COPY --chown=ezexam:ezexam . .
-USER ezexam
+RUN groupadd --system examkraft && useradd --system --gid examkraft examkraft
+RUN mkdir -p /app/staticfiles /app/media && chown -R examkraft:examkraft /app
+COPY --chown=examkraft:examkraft . .
+USER examkraft
 RUN SECRET_KEY=build-dummy-key DEBUG=True python manage.py collectstatic --noinput
 
 EXPOSE 8000

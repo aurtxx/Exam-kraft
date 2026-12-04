@@ -39,7 +39,7 @@ from apps.question_bank.models import (
 
 
 class Command(BaseCommand):
-    help = "Seed deterministic and realistic demo dataset for EZExam reconstruction (Feature 26)."
+    help = "Seed deterministic and realistic demo dataset for Exam-Kraft reconstruction (Feature 26)."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -95,12 +95,12 @@ class Command(BaseCommand):
         fac_pw = options["password"] or "Faculty@123456"
         stu_pw = options["password"] or "Student@123456"
 
-        self.stdout.write(self.style.NOTICE(">>> Starting EZExam Demo Data Seeding..."))
+        self.stdout.write(self.style.NOTICE(">>> Starting Exam-Kraft Demo Data Seeding..."))
 
         # 1. Organizations
-        org_ezexam, _ = Organization.objects.update_or_create(
-            slug="ezexam-academy",
-            defaults={"name": "EZExam Academy", "is_active": True},
+        org_exam-kraft, _ = Organization.objects.update_or_create(
+            slug="exam-kraft-academy",
+            defaults={"name": "Exam-Kraft Academy", "is_active": True},
         )
         org_apex, _ = Organization.objects.update_or_create(
             slug="apex-institute",
@@ -109,28 +109,28 @@ class Command(BaseCommand):
 
         # 2. Roles & Accounts
         superadmin = self._create_user(
-            "superadmin@ezexam.local",
-            "superadmin@ezexam.local",
+            "superadmin@exam-kraft.local",
+            "superadmin@exam-kraft.local",
             super_pw,
             UserRole.SUPERADMIN,
             "Platform Super Administrator",
             None,
         )
         orgadmin = self._create_user(
-            "orgadmin@ezexam.local",
-            "orgadmin@ezexam.local",
+            "orgadmin@exam-kraft.local",
+            "orgadmin@exam-kraft.local",
             org_pw,
             UserRole.ORG_ADMIN,
-            "EZExam Org Administrator",
-            org_ezexam,
+            "Exam-Kraft Org Administrator",
+            org_exam-kraft,
         )
         faculty = self._create_user(
-            "faculty@ezexam.local",
-            "faculty@ezexam.local",
+            "faculty@exam-kraft.local",
+            "faculty@exam-kraft.local",
             fac_pw,
             UserRole.FACULTY,
             "Dr. Rajesh Sharma",
-            org_ezexam,
+            org_exam-kraft,
         )
         # Additional OrgAdmin for Apex
         self._create_user(
@@ -144,7 +144,7 @@ class Command(BaseCommand):
 
         # 3. Master Data: Batches & Centers
         batch_eng, _ = Batch.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="ENG-12A",
             defaults={
                 "name": "Class 12 - Engineering Batch A",
@@ -153,7 +153,7 @@ class Command(BaseCommand):
             },
         )
         batch_med, _ = Batch.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="MED-12B",
             defaults={
                 "name": "Class 12 - Medical Batch B",
@@ -163,7 +163,7 @@ class Command(BaseCommand):
         )
 
         center_main, _ = ExaminationCenter.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="CENTER-MAIN",
             defaults={
                 "name": "Main Campus Computer Lab (Capacity: 120)",
@@ -172,7 +172,7 @@ class Command(BaseCommand):
             },
         )
         center_north, _ = ExaminationCenter.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="CENTER-NORTH",
             defaults={
                 "name": "North Annex Hall (Capacity: 80)",
@@ -193,12 +193,12 @@ class Command(BaseCommand):
         student_users = []
         # Primary standard student
         primary_stu = self._create_user(
-            "student@ezexam.local",
-            "student@ezexam.local",
+            "student@exam-kraft.local",
+            "student@exam-kraft.local",
             stu_pw,
             UserRole.STUDENT,
             "Primary Demo Student",
-            org_ezexam,
+            org_exam-kraft,
         )
         student_users.append(primary_stu)
         StudentBatchEnrollment.objects.update_or_create(
@@ -209,14 +209,14 @@ class Command(BaseCommand):
 
         # Candidate 1 to 10 and beyond
         for i in range(1, candidates_count + 1):
-            uname = f"candidate{i}@ezexam.local"
+            uname = f"candidate{i}@exam-kraft.local"
             cand_user = self._create_user(
                 uname,
                 uname,
                 stu_pw,
                 UserRole.STUDENT,
                 f"Candidate {i:03d}",
-                org_ezexam,
+                org_exam-kraft,
             )
             student_users.append(cand_user)
             roll = f"ROLL-{i:03d}"
@@ -229,7 +229,7 @@ class Command(BaseCommand):
             )
 
             # Also seed demo-apex student accounts for benchmark compatibility
-            apex_uname = f"student{i:03d}@demo-apex.ezexam.example"
+            apex_uname = f"student{i:03d}@demo-apex.exam-kraft.example"
             apex_cand = self._create_user(
                 apex_uname,
                 apex_uname,
@@ -241,7 +241,7 @@ class Command(BaseCommand):
 
         # 5. Question Banks & Varied Question Types
         qbank, _ = QuestionBank.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             name="Comprehensive STEM & Aptitude Question Bank",
             defaults={
                 "exam_type": "JEE_MAIN",
@@ -460,7 +460,7 @@ class Command(BaseCommand):
 
         for sec_order, (sec_name, q_list) in enumerate(subject_data.items(), start=1):
             sec, _ = Section.all_objects.update_or_create(
-                organization=org_ezexam,
+                organization=org_exam-kraft,
                 question_bank=qbank,
                 name=sec_name,
                 defaults={"order": sec_order},
@@ -518,7 +518,7 @@ class Command(BaseCommand):
 
         # Lifecycle 1: DRAFT
         exam_draft, _ = Examination.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="EXAM-DRAFT-01",
             defaults={
                 "name": "Class 12 - Periodic Assessment (Draft)",
@@ -535,7 +535,7 @@ class Command(BaseCommand):
 
         # Lifecycle 2: PUBLISHED
         exam_pub, _ = Examination.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="EXAM-PUB-01",
             defaults={
                 "name": "Class 12 - National Benchmark Exam 2026",
@@ -554,7 +554,7 @@ class Command(BaseCommand):
 
         # Lifecycle 3: ONGOING (with sample attempts demonstrating all 5 NTA palette states)
         exam_ongoing, _ = Examination.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="EXAM-LIVE-01",
             defaults={
                 "name": "Class 12 - Live Diagnostic CBT Test",
@@ -603,7 +603,7 @@ class Command(BaseCommand):
 
         # Lifecycle 4: EVALUATED
         exam_eval, _ = Examination.all_objects.update_or_create(
-            organization=org_ezexam,
+            organization=org_exam-kraft,
             code="EXAM-EVAL-01",
             defaults={
                 "name": "All-India Engineering Preliminary Assessment",
@@ -662,7 +662,7 @@ class Command(BaseCommand):
         evaluate_examination(exam_eval.id)
         Result.objects.filter(attempt__examination=exam_eval).update(is_published=True)
 
-        self.stdout.write(self.style.SUCCESS("✓ Seeded Organizations: EZExam Academy, Apex Technical Institute"))
+        self.stdout.write(self.style.SUCCESS("✓ Seeded Organizations: Exam-Kraft Academy, Apex Technical Institute"))
         self.stdout.write(self.style.SUCCESS(f"✓ Seeded Accounts: SuperAdmin, OrgAdmin, Faculty, {len(student_users)} Students"))
         self.stdout.write(self.style.SUCCESS("✓ Seeded Master Data: Batches (ENG-12A, MED-12B), Centers (CENTER-MAIN, CENTER-NORTH)"))
         self.stdout.write(self.style.SUCCESS("✓ Seeded Question Bank: 16 questions across Math, Physics, Chemistry, Aptitude"))

@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile for EZExam React Frontend
+# Multi-stage Dockerfile for Exam-Kraft React Frontend
 FROM node:20-alpine AS builder
 
 WORKDIR /app

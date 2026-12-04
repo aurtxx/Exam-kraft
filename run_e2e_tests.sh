@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# EZExam Reconstruction — E2E Test Runner Script
+# Exam-Kraft Reconstruction — E2E Test Runner Script
 # Usage:
 #   ./run_e2e_tests.sh [--all | --tier <1|2|3|4>] [--verbose]
 # ==============================================================================
@@ -29,7 +29,7 @@ VERBOSE_FLAG="-v"
 usage() {
     local code="${1:-0}"
     cat <<EOF
-EZExam E2E Test Suite Runner
+Exam-Kraft E2E Test Suite Runner
 
 Usage:
   ./run_e2e_tests.sh [OPTIONS]
@@ -83,7 +83,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 echo "=============================================================================="
-echo "                   EZEXAM E2E TEST RUNNER EXECUTION                           "
+echo "                   EXAM_KRAFT E2E TEST RUNNER EXECUTION                           "
 echo "=============================================================================="
 echo "Working Directory : $SCRIPT_DIR"
 echo "Pytest Binary     : $PYTEST_BIN"

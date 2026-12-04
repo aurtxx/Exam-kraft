@@ -10,7 +10,7 @@ class DataModelsTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Apex Academy",
             slug="apex-academy",
-            domain="apex.ezexam.in",
+            domain="apex.exam-kraft.in",
             settings={"primary_color": "#2d8df1", "logo_url": "https://example.com/logo.png"}
         )
 

@@ -10,8 +10,8 @@ class TenantIsolationTestCase(TestCase):
         self.factory = RequestFactory()
         self.middleware = TenantMiddleware(lambda req: None)
 
-        self.org_a = Organization.objects.create(name="Tenant Alpha", slug="alpha", domain="alpha.ezexam.in")
-        self.org_b = Organization.objects.create(name="Tenant Beta", slug="beta", domain="beta.ezexam.in")
+        self.org_a = Organization.objects.create(name="Tenant Alpha", slug="alpha", domain="alpha.exam-kraft.in")
+        self.org_b = Organization.objects.create(name="Tenant Beta", slug="beta", domain="beta.exam-kraft.in")
 
         # Create batches for Org A
         self.batch_a1 = Batch.all_objects.create(organization=self.org_a, name="Batch Alpha 1", code="BA01")
@@ -103,7 +103,7 @@ class TenantIsolationTestCase(TestCase):
         self.middleware.process_response(request, None)
 
     def test_middleware_resolves_tenant_from_subdomain(self):
-        request = self.factory.get('/', HTTP_HOST='alpha.ezexam.in')
+        request = self.factory.get('/', HTTP_HOST='alpha.exam-kraft.in')
         self.middleware.process_request(request)
         self.assertEqual(request.tenant, self.org_a)
 

@@ -1,5 +1,5 @@
 """
-EZExam Observable API Contract Mock Engine & HTTP Transport.
+Exam-Kraft Observable API Contract Mock Engine & HTTP Transport.
 Implements the full observable REST API specifications from research/api_contracts.md
 and PROJECT.md § Interface Contracts.
 """
@@ -55,8 +55,8 @@ class ContractState:
         self.organizations[org_id] = {
             "id": org_id,
             "name": "Apex Engineering Academy",
-            "slug": "ezexamqwertyuiop",
-            "domain": "ezexamqwertyuiop.ezexam.in",
+            "slug": "exam-kraftqwertyuiop",
+            "domain": "exam-kraftqwertyuiop.exam-kraft.in",
             "is_active": True,
             "settings": {
                 "theme_primary_color": "#1eaeff",
@@ -71,7 +71,7 @@ class ContractState:
             "id": org2_id,
             "name": "Zenith Medical Institute",
             "slug": "zenithmedical",
-            "domain": "zenithmedical.ezexam.in",
+            "domain": "zenithmedical.exam-kraft.in",
             "is_active": True,
             "settings": {},
         }
@@ -79,7 +79,7 @@ class ContractState:
         # Seed Users
         self._add_user(
             user_id="user-superadmin",
-            username="superadmin@ezexam.in",
+            username="superadmin@exam-kraft.in",
             password="SuperPassword123!",
             role="SUPERADMIN",
             org_id=None,

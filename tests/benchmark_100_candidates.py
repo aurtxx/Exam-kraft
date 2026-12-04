@@ -48,7 +48,7 @@ async def benchmark(args, password):
 
         async def login(number):
             data = await request(client, "POST", "auth/login/", payload={
-                "username": f"student{number:03d}@demo-apex.ezexam.example", "password": password,
+                "username": f"student{number:03d}@demo-apex.exam-kraft.example", "password": password,
             })
             return {"Authorization": f"Bearer {data['access']}"}
 

@@ -24,7 +24,7 @@ class EngineComprehensiveTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Apex Institute of Technology",
             slug="apex-tech",
-            domain="apex-tech.ezexam.in",
+            domain="apex-tech.exam-kraft.in",
         )
         self.student_user = User.objects.create_user(
             username="student1@apex.edu",
@@ -488,7 +488,7 @@ class AttemptPartialUniqueConstraintTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Constraint Org",
             slug="constraint-org",
-            domain="constraint.ezexam.in",
+            domain="constraint.exam-kraft.in",
         )
         self.student = User.objects.create_user(
             username="student_d4@constraint.edu",
@@ -560,7 +560,7 @@ class AttemptLifecycleServicesTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Lifecycle Org",
             slug="lifecycle-org",
-            domain="lifecycle.ezexam.in",
+            domain="lifecycle.exam-kraft.in",
         )
         self.student = User.objects.create_user(
             username="student_lc@lifecycle.edu",
@@ -1027,12 +1027,12 @@ class SaveResponseScopingAndValidationTestCase(TestCase):
         self.org_a = Organization.objects.create(
             name="Org Alpha",
             slug="org-alpha-sr",
-            domain="alpha-sr.ezexam.in",
+            domain="alpha-sr.exam-kraft.in",
         )
         self.org_b = Organization.objects.create(
             name="Org Beta",
             slug="org-beta-sr",
-            domain="beta-sr.ezexam.in",
+            domain="beta-sr.exam-kraft.in",
         )
 
         self.student_a = User.objects.create_user(
@@ -1264,7 +1264,7 @@ class ProctoringEventValidationAndLaunchTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Proctor Org",
             slug="proctor-org",
-            domain="proctor.ezexam.in",
+            domain="proctor.exam-kraft.in",
         )
         self.student = User.objects.create_user(
             username="stud_proc@proctor.edu",
@@ -1479,12 +1479,12 @@ class RemediationGuardsAndFallbackTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Guard Org",
             slug="guard-org",
-            domain="guard.ezexam.in",
+            domain="guard.exam-kraft.in",
         )
         self.other_org = Organization.objects.create(
             name="Other Guard Org",
             slug="other-guard-org",
-            domain="other-guard.ezexam.in",
+            domain="other-guard.exam-kraft.in",
         )
         self.student = User.objects.create_user(
             username="stud_guard@guard.edu",
@@ -1678,7 +1678,7 @@ class AttemptConcurrencyPostgresTestCase(TransactionTestCase):
         self.org = Organization.objects.create(
             name="PG Concurrency Org",
             slug="pg-conc-org",
-            domain="pgconc.ezexam.in",
+            domain="pgconc.exam-kraft.in",
         )
         self.student = User.objects.create_user(
             username="pg_student@conc.edu",

@@ -1,10 +1,10 @@
-# Architecture Decision Records (ADR) — EZExam Reconstruction
+# Architecture Decision Records (ADR) — Exam-Kraft Reconstruction
 
 **Document Version**: 1.0.0  
 **Status**: Approved & Frozen  
 **Author**: Agent 3 (System Architecture Analyst)  
 **Date**: 2026-11-24  
-**Project**: EZExam Reconstruction (Self-Hosted Examination Platform)  
+**Project**: Exam-Kraft Reconstruction (Self-Hosted Examination Platform)  
 
 ---
 
@@ -23,7 +23,7 @@
 ## ADR-001: System Topology — Modular Monolith over Microservices
 
 ### Context
-EZExam is required to operate as an independent, fully functional, self-hosted examination platform capable of supporting at least 100 simultaneous active test-takers per node, in both cloud WAN and air-gapped local area network (LAN) environments. We considered decomposing the system into separate microservices (Auth Service, Exam Service, Question Bank Service, Evaluation Service) versus structuring it as a cohesive modular monolith.
+Exam-Kraft is required to operate as an independent, fully functional, self-hosted examination platform capable of supporting at least 100 simultaneous active test-takers per node, in both cloud WAN and air-gapped local area network (LAN) environments. We considered decomposing the system into separate microservices (Auth Service, Exam Service, Question Bank Service, Evaluation Service) versus structuring it as a cohesive modular monolith.
 
 ### Decision
 We adopt a **Modular Monolith** architecture:

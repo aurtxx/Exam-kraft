@@ -1,5 +1,5 @@
 """
-Shared Pytest Fixtures and Client Configuration for EZExam E2E Test Suite.
+Shared Pytest Fixtures and Client Configuration for Exam-Kraft E2E Test Suite.
 Supports both in-process contract mock server and live deployment (via BASE_URL).
 """
 
@@ -44,7 +44,7 @@ def superadmin_auth_headers(client):
     """Returns authorization headers for Platform SuperAdmin."""
     resp = client.post(
         "/api/v1/auth/login/",
-        json={"username": "superadmin@ezexam.in", "password": "SuperPassword123!"},
+        json={"username": "superadmin@exam-kraft.in", "password": "SuperPassword123!"},
     )
     assert resp.status_code == 200, f"SuperAdmin login failed: {resp.text}"
     token = resp.json()["access"]

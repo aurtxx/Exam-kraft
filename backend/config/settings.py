@@ -11,7 +11,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 if not SECRET_KEY:
     if not DEBUG:
         raise RuntimeError('SECRET_KEY is required when DEBUG=False')
-    SECRET_KEY = 'django-insecure-ezexam-dev-secret-key-m1-2026'
+    SECRET_KEY = 'django-insecure-exam-kraft-dev-secret-key-m1-2026'
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*' if DEBUG else 'localhost').split(',')
 CSRF_TRUSTED_ORIGINS = [
@@ -134,7 +134,7 @@ if os.environ.get('USE_POSTGRES') == '1' or os.environ.get('DB_NAME'):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME', 'ezexam'),
+            'NAME': os.environ.get('DB_NAME', 'exam_kraft'),
             'USER': os.environ.get('DB_USER', 'postgres'),
             'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
@@ -168,7 +168,7 @@ def _build_caches(redis_url=None):
     return {
         'default': {
             'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-            'LOCATION': 'ezexam-local-cache',
+            'LOCATION': 'exam-kraft-local-cache',
         }
     }
 

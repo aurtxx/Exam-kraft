@@ -2,9 +2,9 @@
 
 ## 1. Executive Summary & Design System Foundation
 
-This document provides the definitive UI/UX component specifications and design tokens for the reconstructed **EZExam** examination platform frontend (React 18+, TypeScript, Vite, and Tailwind CSS).
+This document provides the definitive UI/UX component specifications and design tokens for the reconstructed **Exam-Kraft** examination platform frontend (React 18+, TypeScript, Vite, and Tailwind CSS).
 
-The design system is extracted directly from live inspection of the reference EZExam application (`https://ezexamqwertyuiop.ezexam.in/staff`), incorporating responsive layouts, accessibility considerations, role-based workflows, and modern component architecture.
+The design system is extracted directly from live inspection of the reference Exam-Kraft application (`https://exam-kraftqwertyuiop.exam-kraft.in/staff`), incorporating responsive layouts, accessibility considerations, role-based workflows, and modern component architecture.
 
 ---
 

@@ -12,7 +12,7 @@ class OrganizationEndpointsTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Apex Engineering Academy",
             slug="apex-eng",
-            domain="apex-eng.ezexam.in",
+            domain="apex-eng.exam-kraft.in",
             settings={"primary_color": "#2d8df1", "logo_url": "https://storage.provider.com/logo.png"}
         )
 

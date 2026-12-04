@@ -36,7 +36,7 @@ graph TD
 
 **Tech Stack:** Python 3.14, Django 5.x, Django REST Framework, SimpleJWT, `cryptography`, `Pillow`, `drf-spectacular`, Redis, PostgreSQL 16+ / SQLite 3, React 18, TypeScript, Vite 5, Tailwind CSS v3, Web Crypto API, IndexedDB, Vitest, pytest.
 
-**Spec:** Brainstormed directly in session (2026-12-03) on top of [`ezexam_reconstruction`](file:///Users/aurtx/teamwork_projects/ezexam_reconstruction).
+**Spec:** Brainstormed directly in session (2026-12-03) on top of [`exam-kraft_reconstruction`](file:///Users/aurtx/teamwork_projects/exam-kraft_reconstruction).
 
 ---
 

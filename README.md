@@ -82,7 +82,7 @@ This project was reconstructed clean-room as an open-source alternative. It is i
 | Attempt integrity | ✅ Fixed | Row locks, unique active-attempt constraint |
 | Proctoring | ✅ Fixed | Rate-capped event ingestion, attempt status gate |
 | Report routing | ✅ Fixed | Uses attemptId not examId |
-| Branding | ✅ Fixed | All "EZExam" strings → "Exam-Kraft" |
+| Branding | ✅ Fixed | All "Exam-Kraft" strings → "Exam-Kraft" |
 | Backend Batch 3 (Lifecycle) | ⏳ Pending | Awaiting user approval |
 | Backend Batch 5 (Gateway) | ⏳ Pending | Security hardening pass |
 | Backend Batch 6 (Tests/Docs) | ⏳ Pending | Final polish |
@@ -203,7 +203,7 @@ This project was reconstructed clean-room as an open-source alternative. It is i
 | BUG-04 | `ExamResultReportPage.tsx`, `App.tsx` | Report route passed `examId` to `attemptId` API → 404 | `6365f07` |
 | BUG-05 | `ExaminationsPage.tsx` | Button labels contained raw `(#modal-id)` DOM fragments | `6365f07` |
 | BUG-06 | `ExaminationsPage.tsx` | Exam cards overflowed at ~1100px viewport | `6365f07` |
-| BUG-07 | Multiple files | "EZExam" / "EZ" branding not updated after rebrand | `6365f07` |
+| BUG-07 | Multiple files | "Exam-Kraft" / "EZ" branding not updated after rebrand | `6365f07` |
 | CX-008 | `ExamCBTPage.tsx` | Offline queue not flushed on reconnect or beforeunload | `a4bb086` |
 | CX-023 / AGY-008 | `examClock.ts` | Timer drift on background tab throttle / reconnect | `a4bb086` |
 | CX-024 | `FinishConfirmationModal.tsx` | No focus trap; Escape key not handled; focus not restored on close | `a4bb086` |
@@ -290,7 +290,7 @@ Report: `audit_fix/batch2_report.md`
 | BUG-04 | ExamResultReportPage route uses `attemptId` from `submitResult` |
 | BUG-05 | Raw `(#modal-id)` fragments removed from button labels |
 | BUG-06 | Card overflow fixed at ~1100px with responsive grid |
-| BUG-07 | Complete rebrand from "EZExam" / "EZ" to "Exam-Kraft" |
+| BUG-07 | Complete rebrand from "Exam-Kraft" / "EZ" to "Exam-Kraft" |
 | CX-008 | Offline response queue flushed on `online` event and `beforeunload` |
 | CX-023 / AGY-008 | Timer countdown anchored with `performance.now()`; syncs on reconnect and heartbeat |
 | CX-024 | `FinishConfirmationModal`: ARIA dialog, keyboard focus trap (`useFocusTrap`), Escape handling, focus restoration |
@@ -387,8 +387,8 @@ npm run build
 | Role | Username / Email | Password |
 |------|-----------------|----------|
 | Django Superuser | `admin` | `admin123` |
-| Staff OrgAdmin | `orgadmin@ezexam.local` | `admin123` |
-| Student | `candidate110@ezexam.local` | `student123` |
+| Staff OrgAdmin | `orgadmin@exam-kraft.local` | `admin123` |
+| Student | `candidate110@exam-kraft.local` | `student123` |
 
 ### Useful Exam IDs (seeded)
 | Exam | UUID |
@@ -500,7 +500,7 @@ Base URL: `http://localhost:8000/api/v1/`
 
 ## 15. Rebranding Notes
 
-This project was originally reconstructed from an internal platform called "EZExam". It has been fully rebranded to **Exam-Kraft** as a distinct open-source project to avoid any trademark or branding conflict.
+This project was originally reconstructed from an internal platform called "Exam-Kraft". It has been fully rebranded to **Exam-Kraft** as a distinct open-source project to avoid any trademark or branding conflict.
 
 **Rebrand scope (complete)**:
 - `frontend/index.html` title → `Exam-Kraft`

@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary & Philosophy
 
-This specification provides the comprehensive, pixel-precise frontend blueprint for the **Student Examination Screen** of the reconstructed EZExam platform.
+This specification provides the comprehensive, pixel-precise frontend blueprint for the **Student Examination Screen** of the reconstructed Exam-Kraft platform.
 
 The examination interface adheres to the standardized **NTA (National Testing Agency) / JEE Advanced / Computer Based Testing (CBT)** paradigm, delivering:
 1. A distraction-free, full-viewport assessment canvas (`100vw x 100vh`).
@@ -237,11 +237,11 @@ Clicking the red **"Submit Exam"** button (`bg-[#FF614D] hover:bg-[#e04f3d] text
 - **Triple-Layer State Storage**:
   1. `React State`: In-memory reactive state for instant 60 FPS UI responsiveness.
   2. `localStorage`: Synchronous write on every option click, numpad keystroke, or navigation:
-     * Key: `ezexam_${candidateId}_${examId}_responses` -> Array of responses.
-     * Key: `ezexam_${candidateId}_${examId}_qTimeline` -> Traversed question history.
-     * Key: `ezexam_${candidateId}_${examId}_timeline` -> Timestamp offsets.
-     * Key: `ezexam_${candidateId}_${examId}_currQ` -> Current question pointer.
-     * Key: `ezexam_${candidateId}_${examId}_txtboxes` -> Text/code drafts.
+     * Key: `exam-kraft_${candidateId}_${examId}_responses` -> Array of responses.
+     * Key: `exam-kraft_${candidateId}_${examId}_qTimeline` -> Traversed question history.
+     * Key: `exam-kraft_${candidateId}_${examId}_timeline` -> Timestamp offsets.
+     * Key: `exam-kraft_${candidateId}_${examId}_currQ` -> Current question pointer.
+     * Key: `exam-kraft_${candidateId}_${examId}_txtboxes` -> Text/code drafts.
   3. `Server-Authoritative Sync`:
      * Background debounced HTTP sync (`POST /api/v1/attempts/{id}/save_response/`) every response change.
      * WebSocket heartbeat broadcast every 30 seconds for clock synchronization.

@@ -1,6 +1,6 @@
 # EXAM-KRAFT — MASTER PROJECT TEAM BRIEF
 > Generated: 2026-11-25 | Coordinator: Antigravity (AGY)  
-> Repo: `/Users/aurtx/teamwork_projects/ezexam_reconstruction`  
+> Repo: `/Users/aurtx/teamwork_projects/exam-kraft_reconstruction`  
 > GitHub: `https://github.com/aurtxx/Exam-kraft` (branch `fix/audit-batch-2` is HEAD)
 
 ---
@@ -32,8 +32,8 @@ The codebase was reconstructed clean-room from scratch (M1–M5 complete) and is
 | Role | Username | Password |
 |------|----------|----------|
 | Superuser (Django admin) | `admin` | `admin123` |
-| Staff OrgAdmin | `orgadmin@ezexam.local` | `admin123` |
-| Student | `candidate110@ezexam.local` | `student123` |
+| Staff OrgAdmin | `orgadmin@exam-kraft.local` | `admin123` |
+| Student | `candidate110@exam-kraft.local` | `student123` |
 
 ### Known Published Exam ID
 - `ef502f0f-9e3f-4e63-9c79-ad6c67590883` — use this for student testing
@@ -170,11 +170,11 @@ export function MathRenderer({ content, className = '' }: MathRendererProps) {
 
 ---
 
-### BUG-07 · Brand name still "EZExam" everywhere [MEDIUM]
+### BUG-07 · Brand name still "Exam-Kraft" everywhere [MEDIUM]
 **Files**: 
-- `frontend/src/pages/Login.tsx` lines 52, 54 — logo says "EZ", title says "EZExam Portal"
+- `frontend/src/pages/Login.tsx` lines 52, 54 — logo says "EZ", title says "Exam-Kraft Portal"
 - `frontend/src/pages/student/ExamCBTPage.tsx` line 451 — CBT toolbar badge says "EZ"
-- `frontend/index.html` — `<title>EZExam Platform</title>`  
+- `frontend/index.html` — `<title>Exam-Kraft Platform</title>`  
 **Fix**: Rename all to "Exam-Kraft". Replace "EZ" badge with the Exam-Kraft crown logo (SVG TBD). Update `<title>` in `frontend/index.html`.
 
 ---
@@ -234,7 +234,7 @@ export function MathRenderer({ content, className = '' }: MathRendererProps) {
 | AGY-003 | Add CSV import password validation test |
 | AGY-004 | Add `UniqueConstraint` on `roll_number` per batch per organization |
 | CX-025 docs | Add inline docstrings to `services.py` for `start_attempt` / `submit_attempt` |
-| Rebranding | Update all "EZExam" strings to "Exam-Kraft" in backend `config/settings.py`, seed data, emails |
+| Rebranding | Update all "Exam-Kraft" strings to "Exam-Kraft" in backend `config/settings.py`, seed data, emails |
 
 ---
 
@@ -327,7 +327,7 @@ NEW UNTRACKED FILES (need git add):
 3. Fix BUG-03 (MathRenderer → KaTeX migration)
 4. Fix BUG-04 (ExamResultReportPage route param mismatch)
 5. Fix BUG-05, BUG-06 (ExaminationsPage cosmetics)
-6. Fix BUG-07 (rebrand EZExam → Exam-Kraft strings)
+6. Fix BUG-07 (rebrand Exam-Kraft → Exam-Kraft strings)
 7. Run all tests, commit as "fix(batch-4): frontend CBT question types, KaTeX, report routing"
 8. After user approval: execute Batch 3 (backend lifecycle)
 9. After user approval: execute Batch 5 (gateway security)

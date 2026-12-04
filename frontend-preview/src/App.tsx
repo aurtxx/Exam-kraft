@@ -7,8 +7,10 @@ import { StudentPreview } from './pages/StudentPreview';
 import { CBTExamPreview } from './pages/CBTExamPreview';
 import { ResultPreview } from './pages/ResultPreview';
 import { ErrorPagesPreview } from './pages/ErrorPagesPreview';
+import { CompareDirectionsPreview } from './pages/CompareDirectionsPreview';
 
-const NAV_ITEMS: { id: PreviewRoute; label: string }[] = [
+const NAV_ITEMS: { id: PreviewRoute | 'compare'; label: string }[] = [
+  { id: 'compare', label: 'Compare A / B / C' },
   { id: 'login', label: 'Login' },
   { id: 'admin', label: 'Admin Portal' },
   { id: 'teacher', label: 'Teacher Studio' },
@@ -20,10 +22,10 @@ const NAV_ITEMS: { id: PreviewRoute; label: string }[] = [
 ];
 
 export const App: React.FC = () => {
-  const [route, setRoute] = useState<PreviewRoute>('login');
+  const [route, setRoute] = useState<PreviewRoute | 'compare'>('compare');
   const [role, setRole] = useState<PreviewRole>('STUDENT');
 
-  const navigate = (nextRoute: PreviewRoute, nextRole?: PreviewRole) => {
+  const navigate = (nextRoute: PreviewRoute | 'compare', nextRole?: PreviewRole) => {
     if (nextRole) setRole(nextRole);
     setRoute(nextRoute);
   };
@@ -70,6 +72,7 @@ export const App: React.FC = () => {
       </header>
 
       <main className="flex-1">
+        {route === 'compare' && <CompareDirectionsPreview onNavigate={navigate} />}
         {route === 'login' && <LoginPreview onNavigate={navigate} />}
         {route === 'admin' && <AdminPreview onNavigate={navigate} />}
         {route === 'teacher' && <TeacherPreview />}

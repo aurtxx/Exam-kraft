@@ -1,4 +1,4 @@
-# EZExam Reconstruction — PostgreSQL Relational Schema & Data Architecture
+# Exam-Kraft Reconstruction — PostgreSQL Relational Schema & Data Architecture
 
 **Document Version**: 1.0.0  
 **Status**: Architecture Approved  
@@ -122,7 +122,7 @@ Stores tenant profiles and tenant-wide operational settings.
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | Unique tenant identifier |
 | `name` | `VARCHAR(255)` | `NOT NULL` | Registered name of institution |
-| `slug` | `VARCHAR(100)` | `NOT NULL, UNIQUE, INDEX` | URL tenant slug (e.g. `ezexamqwertyuiop`) |
+| `slug` | `VARCHAR(100)` | `NOT NULL, UNIQUE, INDEX` | URL tenant slug (e.g. `exam-kraftqwertyuiop`) |
 | `domain` | `VARCHAR(255)` | `NULLABLE, UNIQUE` | Custom custom domain mapping |
 | `is_active` | `BOOLEAN` | `NOT NULL, DEFAULT TRUE` | Active subscription status |
 | `settings` | `JSONB` | `NOT NULL, DEFAULT '{}'` | Tenant branding, colors, proctoring defaults |

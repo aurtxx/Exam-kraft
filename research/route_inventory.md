@@ -1,6 +1,6 @@
-# Reference Route Inventory: EZExam Examination Platform
+# Reference Route Inventory: Exam-Kraft Examination Platform
 
-**Investigation Target**: https://ezexamqwertyuiop.ezexam.in (with reference documentation from https://ezexam.in)  
+**Investigation Target**: https://exam-kraftqwertyuiop.exam-kraft.in (with reference documentation from https://exam-kraft.in)  
 **Investigation Date**: 2026-11-24  
 **Investigator**: Browser Exploration Specialist (Agent 1)  
 **Status**: Comprehensive Reverse-Engineered Route Map
@@ -17,7 +17,7 @@ The reference application is an enterprise examination management and delivery p
    - Protected endpoints require an active session cookie (`sessionid`) and CSRF token (`csrftoken`), redirecting unauthenticated traffic via HTTP 302 to `/login?next=<path>`.
    - Invalid paths return a custom HTTP 404 error page titled `EZexam - Page not found!`.
 2. **Multi-Tenant Scoping**:
-   - Institutions are isolated by subdomain (e.g., `ezexamqwertyuiop.ezexam.in` or custom domain `institute.ezexam.in`).
+   - Institutions are isolated by subdomain (e.g., `exam-kraftqwertyuiop.exam-kraft.in` or custom domain `institute.exam-kraft.in`).
    - Branding assets (logos, favicons, custom themes) are dynamically resolved based on the host header or organization record.
 3. **Role-Based Views**:
    - **Staff / Admin Roles**: SuperAdmin, OrgAdmin, Faculty / Examiner.

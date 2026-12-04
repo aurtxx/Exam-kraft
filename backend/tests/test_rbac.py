@@ -142,12 +142,12 @@ class QuestionBankAccessControlTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Apex Institute",
             slug="apex-inst",
-            domain="apex.ezexam.in",
+            domain="apex.exam-kraft.in",
         )
         self.other_org = Organization.objects.create(
             name="Other Institute",
             slug="other-inst",
-            domain="other.ezexam.in",
+            domain="other.exam-kraft.in",
         )
         self.tenant_headers = {"HTTP_X_TENANT_ID": str(self.org.id)}
 

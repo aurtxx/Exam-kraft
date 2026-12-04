@@ -208,7 +208,7 @@ export const StaffDashboard: React.FC = () => {
           <div>
             <p className="font-bold">Irreversible Key Loss Warning</p>
             <p className="mt-0.5 text-red-700">
-              Your Super Password wraps the organization&apos;s private decryption key. EzExam does not store this password in plaintext—if lost, encrypted exam submissions cannot be recovered or unlocked.
+              Your Super Password wraps the organization&apos;s private decryption key. Exam-Kraft does not store this password in plaintext—if lost, encrypted exam submissions cannot be recovered or unlocked.
             </p>
           </div>
         </div>

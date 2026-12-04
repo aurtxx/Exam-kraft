@@ -90,7 +90,7 @@ cmd_backup() {
         -h "${DB_HOST:-localhost}" \
         -p "${DB_PORT:-5432}" \
         -U "${DB_USER:-postgres}" \
-        -d "${DB_NAME:-ezexam}" \
+        -d "${DB_NAME:-exam_kraft}" \
         -F c \
         -f "${pg_dump_path}"
     else
@@ -121,13 +121,13 @@ cmd_migrate_to_postgres() {
     exit 1
   fi
 
-  local target_db_name="${DB_NAME:-ezexam}"
+  local target_db_name="${DB_NAME:-exam_kraft}"
   local target_db_user="${DB_USER:-postgres}"
   local target_db_password="${DB_PASSWORD:-postgres}"
   local target_db_host="${DB_HOST:-localhost}"
   local target_db_port="${DB_PORT:-5432}"
 
-  tmp_fixture="$(mktemp "${TMPDIR:-/tmp}/ezexam_sqlite_export_XXXXXX.json")"
+  tmp_fixture="$(mktemp "${TMPDIR:-/tmp}/exam_kraft_sqlite_export_XXXXXX.json")"
   trap "rm -f '${tmp_fixture}'" EXIT
 
   echo "==> Step 1/3: Exporting data from SQLite (${sqlite_path})..."

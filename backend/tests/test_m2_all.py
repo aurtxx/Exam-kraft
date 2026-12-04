@@ -20,7 +20,7 @@ class MilestoneM2ComprehensiveTestCase(TestCase):
         self.org = Organization.objects.create(
             name="Apex Institute of Technology",
             slug="apex-tech",
-            domain="apex-tech.ezexam.in",
+            domain="apex-tech.exam-kraft.in",
         )
         self.admin_user = User.objects.create_user(
             username="admin@apex.edu",
