@@ -1,7 +1,7 @@
 import MathRenderer from '../../components/MathRenderer';
-import React, { useState, useEffect } from 'react';
-import { apiService, importQuestionZip } from '../../services/api';
-import { QuestionBank, Question, QuestionOption, BulkImportResult } from '../../types';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { apiService, importQuestionZip, addQuestionToExam } from '../../services/api';
+import { QuestionBank, Question, QuestionOption, BulkImportResult, Examination } from '../../types';
 import {
   Plus,
   BookOpen,
@@ -10,16 +10,73 @@ import {
   FileQuestion,
   AlertCircle,
   ChevronRight,
+  ChevronLeft,
   UploadCloud,
   FileArchive,
   FileSpreadsheet,
   FileJson,
   CheckCircle2,
   Image as ImageIcon,
+  Search,
+  GripVertical,
+  PanelRight,
+  Layers,
 } from 'lucide-react';
 
 type UploadTab = 'zip' | 'excel' | 'json';
 type DiagramMode = 'webp' | 'raw';
+export type DensityMode = 'compact' | 'relaxed';
+export type PerPageOption = 10 | 20 | 50;
+
+export const DENSITY_STORAGE_KEY = 'examkraft_qbank_density';
+
+export function readDensityPreference(): DensityMode {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem(DENSITY_STORAGE_KEY);
+      if (saved === 'compact' || saved === 'relaxed') {
+        return saved;
+      }
+    }
+  } catch {
+    // Ignore storage access errors in SSR or restricted contexts
+  }
+  return 'relaxed';
+}
+
+export function saveDensityPreference(mode: DensityMode): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(DENSITY_STORAGE_KEY, mode);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function filterQuestions(questions: Question[], query: string): Question[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return questions;
+  return questions.filter((q) => {
+    const stem = (q.content_text || '').toLowerCase();
+    const qType = (q.question_type || '').toLowerCase();
+    const subject = (q.section || q.section_name || '').toLowerCase();
+    return stem.includes(normalized) || qType.includes(normalized) || subject.includes(normalized);
+  });
+}
+
+export function paginateQuestions(
+  questions: Question[],
+  page: number,
+  perPage: PerPageOption
+): { items: Question[]; totalPages: number; currentPage: number; startIndex: number; endIndex: number } {
+  const totalPages = Math.max(1, Math.ceil(questions.length / perPage));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIndex = (safePage - 1) * perPage;
+  const items = questions.slice(startIndex, startIndex + perPage);
+  const endIndex = startIndex + items.length;
+  return { items, totalPages, currentPage: safePage, startIndex, endIndex };
+}
 
 export const QuestionBankPage: React.FC = () => {
   const [papers, setPapers] = useState<QuestionBank[]>([]);
@@ -87,6 +144,21 @@ export const QuestionBankPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  // Search, Density, Pagination & Drag-and-Drop to Exam Paper State
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [density, setDensity] = useState<DensityMode>(() => readDensityPreference());
+  const [perPage, setPerPage] = useState<PerPageOption>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [examinations, setExaminations] = useState<Examination[]>([]);
+  const [loadingExams, setLoadingExams] = useState<boolean>(false);
+  const [dropPanelOpen, setDropPanelOpen] = useState<boolean>(true);
+  const [draggingQuestionId, setDraggingQuestionId] = useState<string | null>(null);
+  const [dragOverExamId, setDragOverExamId] = useState<string | null>(null);
+  const [addingToExamId, setAddingToExamId] = useState<string | null>(null);
+  const [examPickerQuestionId, setExamPickerQuestionId] = useState<string | null>(null);
+  const [dndToast, setDndToast] = useState<{ type: 'success' | 'error'; message: string; examId?: string } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const fetchPapers = async () => {
     try {
       setLoadingPapers(true);
@@ -102,8 +174,26 @@ export const QuestionBankPage: React.FC = () => {
     }
   };
 
+  const fetchExaminations = async () => {
+    try {
+      setLoadingExams(true);
+      const data = await apiService.getExaminations();
+      setExaminations(data);
+    } catch (err) {
+      console.error('Failed to load examinations:', err);
+    } finally {
+      setLoadingExams(false);
+    }
+  };
+
   useEffect(() => {
     fetchPapers();
+    fetchExaminations();
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
   }, []);
 
   const fetchQuestions = async (paperId: string) => {
@@ -123,6 +213,7 @@ export const QuestionBankPage: React.FC = () => {
       fetchQuestions(selectedPaper.id);
       setUploadResult(null);
       setUploadError('');
+      setCurrentPage(1);
     }
   }, [selectedPaper]);
 
@@ -412,6 +503,75 @@ export const QuestionBankPage: React.FC = () => {
   const setQuestionDiagramMode = (qId: string, mode: DiagramMode) => {
     setQuestionDiagramModes((prev) => ({ ...prev, [qId]: mode }));
   };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
+  const handleDensityChange = (mode: DensityMode) => {
+    setDensity(mode);
+    saveDensityPreference(mode);
+  };
+
+  const handlePerPageChange = (value: PerPageOption) => {
+    setPerPage(value);
+    setCurrentPage(1);
+  };
+
+  const showDndToast = (toast: { type: 'success' | 'error'; message: string; examId?: string }) => {
+    setDndToast(toast);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setDndToast(null);
+    }, 3500);
+  };
+
+  const handleAddQuestionToExam = async (exam: Examination, questionId: string) => {
+    if (!questionId) return;
+    setAddingToExamId(exam.id);
+    setExamPickerQuestionId(null);
+    try {
+      await addQuestionToExam(exam.id, questionId);
+      showDndToast({
+        type: 'success',
+        message: `Added to ${exam.name}`,
+        examId: exam.id,
+      });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        `Failed to add question to ${exam.name}.`;
+      showDndToast({
+        type: 'error',
+        message: msg,
+        examId: exam.id,
+      });
+    } finally {
+      setAddingToExamId(null);
+    }
+  };
+
+  const filteredQuestions = useMemo(
+    () => filterQuestions(questions, searchQuery),
+    [questions, searchQuery]
+  );
+
+  const {
+    items: paginatedQuestions,
+    totalPages,
+    currentPage: safePage,
+    startIndex,
+    endIndex,
+  } = useMemo(
+    () => paginateQuestions(filteredQuestions, currentPage, perPage),
+    [filteredQuestions, currentPage, perPage]
+  );
+
+  const isCompact = density === 'compact';
 
   return (
     <div className="space-y-6">
@@ -763,157 +923,508 @@ export const QuestionBankPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Questions List */}
-                <div className="p-6">
-                  {loadingQuestions ? (
-                    <p className="text-center text-[#475569] py-12 text-sm">Loading questions...</p>
-                  ) : questions.length === 0 ? (
-                    <div className="text-center py-16 text-[#475569]">
-                      <FileQuestion size={40} className="mx-auto mb-2 text-[#94A3B8]" />
-                      <p className="font-semibold text-[#0F172A]">No questions in this paper yet.</p>
-                      <p className="text-xs text-[#475569] mt-1">
-                        Upload a Capture ZIP above or click &quot;Add Question&quot; to start authoring.
-                      </p>
+                {/* Search, Density, Pagination & Drop Panel Controls */}
+                <div className="px-6 py-4 border-b border-[#CBD5E1] bg-[#F8FAFC] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {/* Real-time Search */}
+                    <div className="relative flex-1 min-w-[220px]">
+                      <Search
+                        size={15}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none"
+                      />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        placeholder="Search questions by stem, type, or subject..."
+                        aria-label="Search questions"
+                        className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+                      />
                     </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {questions.map((q, idx) => {
-                        const diagramMode = getEffectiveDiagramMode(q);
-                        const hasDiagram = Boolean(q.image_url || q.raw_image_url);
-                        const activeImageSrc =
-                          diagramMode === 'raw'
-                            ? q.raw_image_url || q.image_url || ''
-                            : q.image_url || q.raw_image_url || '';
 
-                        return (
-                          <div
-                            key={q.id}
-                            className="p-5 rounded-xl border border-[#CBD5E1] hover:border-[#94A3B8] transition-colors bg-white space-y-3"
-                          >
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] font-bold text-xs">
-                                  Q{q.question_number || idx + 1}
-                                </span>
-                                <span className="font-mono text-[11px] text-[#475569] bg-[#F8FAFC] border border-[#CBD5E1] px-2 py-0.5 rounded">
-                                  {q.id.slice(0, 8)}
-                                </span>
-                                <span className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded">
-                                  {q.section || q.section_name || 'General'}
-                                </span>
-                                <span className="font-mono text-xs font-semibold text-[#0F172A] bg-[#F1F5F9] border border-[#CBD5E1] px-2 py-0.5 rounded">
-                                  {q.question_type}
-                                </span>
-                              </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {/* Density Toggle (Compact / Relaxed) */}
+                      <div
+                        className="inline-flex items-center rounded-lg border border-[#CBD5E1] bg-white p-0.5"
+                        role="group"
+                        aria-label="Question card density"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleDensityChange('compact')}
+                          aria-pressed={density === 'compact'}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                            density === 'compact'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'text-[#475569] hover:text-[#0F172A]'
+                          }`}
+                        >
+                          Compact
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDensityChange('relaxed')}
+                          aria-pressed={density === 'relaxed'}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                            density === 'relaxed'
+                              ? 'bg-[#2563EB] text-white'
+                              : 'text-[#475569] hover:text-[#0F172A]'
+                          }`}
+                        >
+                          Relaxed
+                        </button>
+                      </div>
 
-                              <div className="flex items-center gap-3">
-                                <span className="font-mono text-xs font-bold text-[#0F172A]">
-                                  +{q.positive_marks} / -{q.negative_marks}
-                                </span>
-                                {!selectedPaper.is_locked && (
-                                  <button
-                                    onClick={() => handleDeleteQuestion(q.id)}
-                                    className="text-[#94A3B8] hover:text-[#DC2626] p-1 rounded transition-colors"
-                                    title="Delete question"
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
+                      {/* Per-Page Selector (10 / 20 / 50) */}
+                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569]">
+                        <span>Per page:</span>
+                        <select
+                          aria-label="Questions per page"
+                          value={perPage}
+                          onChange={(e) => handlePerPageChange(Number(e.target.value) as PerPageOption)}
+                          className="px-2 py-1 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] font-mono text-xs focus:outline-none focus:border-[#2563EB]"
+                        >
+                          <option value={10}>10</option>
+                          <option value={20}>20</option>
+                          <option value={50}>50</option>
+                        </select>
+                      </label>
 
-                            {/* Question Text */}
-                            <div className="text-sm text-[#0F172A] whitespace-pre-wrap font-sans leading-relaxed">
-                              <MathRenderer content={q.content_text} />
-                            </div>
+                      {/* Collapsible Drop-to-Exam Panel Toggle */}
+                      <button
+                        type="button"
+                        onClick={() => setDropPanelOpen((prev) => !prev)}
+                        aria-expanded={dropPanelOpen}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                          dropPanelOpen
+                            ? 'bg-[#EFF6FF] border-[#2563EB] text-[#2563EB]'
+                            : 'bg-white border-[#CBD5E1] text-[#475569] hover:text-[#0F172A]'
+                        }`}
+                      >
+                        <PanelRight size={14} />
+                        <span>{dropPanelOpen ? 'Hide Exam Drop' : 'Drop onto Exam'}</span>
+                      </button>
+                    </div>
+                  </div>
 
-                            {/* Diagram Preview with WebP / Raw Toggle */}
-                            {hasDiagram && (
-                              <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3 space-y-2.5">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-mono text-[11px] font-semibold text-[#475569]">
-                                    {diagramMode === 'raw' && q.raw_image_url
-                                      ? 'DIAGRAM · RAW SOURCE'
-                                      : 'DIAGRAM · OPT WEBP'}
-                                  </span>
-                                  <div className="inline-flex rounded-md border border-[#CBD5E1] bg-white p-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => setQuestionDiagramMode(q.id, 'webp')}
-                                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-colors ${
-                                        diagramMode === 'webp'
-                                          ? 'bg-[#2563EB] text-white'
-                                          : 'text-[#475569] hover:text-[#0F172A]'
-                                      }`}
-                                    >
-                                      WebP
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setQuestionDiagramMode(q.id, 'raw')}
-                                      disabled={!q.raw_image_url}
-                                      title={q.raw_image_url ? 'View raw high-resolution asset' : 'Raw asset unavailable'}
-                                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-colors disabled:opacity-40 ${
-                                        diagramMode === 'raw'
-                                          ? 'bg-[#0F172A] text-white'
-                                          : 'text-[#475569] hover:text-[#0F172A]'
-                                      }`}
-                                    >
-                                      Raw
-                                    </button>
-                                  </div>
-                                </div>
-                                <img
-                                  src={activeImageSrc}
-                                  alt={`Question ${q.question_number || idx + 1} diagram (${diagramMode})`}
-                                  className="max-h-72 rounded border border-[#CBD5E1] bg-white object-contain"
-                                />
-                              </div>
-                            )}
-
-                            {/* Options if MCQ */}
-                            {q.options && q.options.length > 0 && (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                                {q.options.map((opt, oIdx) => {
-                                  const isCorrect =
-                                    opt.is_correct ||
-                                    (q.key && q.key.split(',').includes(opt.key || opt.option_key || ''));
-                                  return (
-                                    <div
-                                      key={oIdx}
-                                      className={`p-2.5 rounded-lg border text-xs flex items-center gap-2.5 ${
-                                        isCorrect
-                                          ? 'bg-[#F0FDF4] border-[#16A34A] text-[#0F172A] font-semibold'
-                                          : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#0F172A]'
-                                      }`}
-                                    >
-                                      <span className="font-mono w-5 h-5 rounded-full bg-white border border-[#CBD5E1] flex items-center justify-center font-bold text-[10px]">
-                                        {opt.key || opt.option_key || chr(65 + oIdx)}
-                                      </span>
-                                      <MathRenderer content={opt.text || opt.content_text || ''} />
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {/* Key & Explanation */}
-                            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-[#475569] border-t border-[#E2E8F0]">
-                              <div>
-                                Answer Key:{' '}
-                                <strong className="font-mono text-[#0F172A]">{q.key || '—'}</strong>
-                              </div>
-                              {q.explanation && (
-                                <div>
-                                  Explanation: <span className="text-[#475569]">{q.explanation}</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
+                  {/* Drag-and-drop / Add-to-Exam Toast Confirmation */}
+                  {dndToast && (
+                    <div
+                      role="status"
+                      className={`px-3 py-2 rounded-lg border text-xs font-semibold flex items-center justify-between gap-2 ${
+                        dndToast.type === 'success'
+                          ? 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D]'
+                          : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {dndToast.type === 'success' ? (
+                          <CheckCircle2 size={14} />
+                        ) : (
+                          <AlertCircle size={14} />
+                        )}
+                        <span>{dndToast.message}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setDndToast(null)}
+                        className="text-current opacity-70 hover:opacity-100 font-bold"
+                        aria-label="Dismiss notification"
+                      >
+                        ×
+                      </button>
                     </div>
                   )}
+                </div>
+
+                {/* Questions List + Collapsible Right-Side "Drop onto Exam Paper" Panel */}
+                <div className="p-6">
+                  <div className="flex flex-col xl:flex-row gap-6 items-start">
+                    <div className="flex-1 min-w-0 w-full">
+                      {loadingQuestions ? (
+                        <p className="text-center text-[#475569] py-12 text-sm">Loading questions...</p>
+                      ) : questions.length === 0 ? (
+                        <div className="text-center py-16 text-[#475569]">
+                          <FileQuestion size={40} className="mx-auto mb-2 text-[#94A3B8]" />
+                          <p className="font-semibold text-[#0F172A]">No questions in this paper yet.</p>
+                          <p className="text-xs text-[#475569] mt-1">
+                            Upload a Capture ZIP above or click &quot;Add Question&quot; to start authoring.
+                          </p>
+                        </div>
+                      ) : filteredQuestions.length === 0 ? (
+                        <div className="text-center py-12 text-[#475569]">
+                          <Search size={32} className="mx-auto mb-2 text-[#94A3B8]" />
+                          <p className="font-semibold text-[#0F172A]">No questions match &quot;{searchQuery}&quot;.</p>
+                          <button
+                            type="button"
+                            onClick={() => handleSearchChange('')}
+                            className="mt-2 text-xs font-semibold text-[#2563EB] hover:underline"
+                          >
+                            Clear search
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className={isCompact ? 'space-y-2.5' : 'space-y-4'}>
+                            {paginatedQuestions.map((q, idx) => {
+                              const diagramMode = getEffectiveDiagramMode(q);
+                              const hasDiagram = Boolean(q.image_url || q.raw_image_url);
+                              const activeImageSrc =
+                                diagramMode === 'raw'
+                                  ? q.raw_image_url || q.image_url || ''
+                                  : q.image_url || q.raw_image_url || '';
+                              const isPickerOpen = examPickerQuestionId === q.id;
+                              const isDragging = draggingQuestionId === q.id;
+
+                              return (
+                                <div
+                                  key={q.id}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    e.dataTransfer.setData('question_id', q.id);
+                                    e.dataTransfer.setData('text/plain', q.id);
+                                    e.dataTransfer.effectAllowed = 'copy';
+                                    setDraggingQuestionId(q.id);
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggingQuestionId(null);
+                                    setDragOverExamId(null);
+                                  }}
+                                  className={`rounded-xl border transition-colors bg-white cursor-grab active:cursor-grabbing ${
+                                    isCompact ? 'p-3 space-y-2' : 'p-5 space-y-3'
+                                  } ${
+                                    isDragging
+                                      ? 'border-[#2563EB] opacity-75 ring-2 ring-[#2563EB]/20'
+                                      : 'border-[#CBD5E1] hover:border-[#94A3B8]'
+                                  }`}
+                                >
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <GripVertical
+                                        size={14}
+                                        className="text-[#94A3B8] flex-shrink-0"
+                                        aria-hidden="true"
+                                      />
+                                      <span className="font-mono px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] font-bold text-xs">
+                                        Q{q.question_number || startIndex + idx + 1}
+                                      </span>
+                                      <span className="font-mono text-[11px] text-[#475569] bg-[#F8FAFC] border border-[#CBD5E1] px-2 py-0.5 rounded">
+                                        {q.id.slice(0, 8)}
+                                      </span>
+                                      <span className="text-xs font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded">
+                                        {q.section || q.section_name || 'General'}
+                                      </span>
+                                      <span className="font-mono text-xs font-semibold text-[#0F172A] bg-[#F1F5F9] border border-[#CBD5E1] px-2 py-0.5 rounded">
+                                        {q.question_type}
+                                      </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-mono text-xs font-bold text-[#0F172A]">
+                                        +{q.positive_marks} / -{q.negative_marks}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setExamPickerQuestionId((prev) => (prev === q.id ? null : q.id))
+                                        }
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#2563EB] text-[11px] font-semibold transition-colors"
+                                        title="Add question to an examination"
+                                      >
+                                        <Plus size={12} />
+                                        <span>Add to Exam</span>
+                                      </button>
+                                      {!selectedPaper.is_locked && (
+                                        <button
+                                          onClick={() => handleDeleteQuestion(q.id)}
+                                          className="text-[#94A3B8] hover:text-[#DC2626] p-1 rounded transition-colors"
+                                          title="Delete question"
+                                        >
+                                          <Trash2 size={16} />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Accessible Fallback Exam Picker */}
+                                  {isPickerOpen && (
+                                    <div className="p-2.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/60 space-y-2">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E40AF]">
+                                          Select Exam Paper
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => setExamPickerQuestionId(null)}
+                                          className="text-xs text-[#475569] hover:text-[#0F172A] font-semibold"
+                                        >
+                                          Close
+                                        </button>
+                                      </div>
+                                      {examinations.length === 0 ? (
+                                        <p className="text-xs text-[#475569]">No examinations available.</p>
+                                      ) : (
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {examinations.map((exam) => (
+                                            <button
+                                              key={exam.id}
+                                              type="button"
+                                              disabled={addingToExamId === exam.id}
+                                              onClick={() => handleAddQuestionToExam(exam, q.id)}
+                                              className="px-2.5 py-1 rounded-md border border-[#CBD5E1] bg-white hover:border-[#2563EB] hover:text-[#2563EB] text-xs font-semibold text-[#0F172A] transition-colors disabled:opacity-50"
+                                            >
+                                              {exam.name}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {/* Question Text */}
+                                  <div
+                                    className={`text-[#0F172A] whitespace-pre-wrap font-sans leading-relaxed ${
+                                      isCompact ? 'text-xs' : 'text-sm'
+                                    }`}
+                                  >
+                                    <MathRenderer content={q.content_text} />
+                                  </div>
+
+                                  {/* Diagram Preview with WebP / Raw Toggle */}
+                                  {hasDiagram && (
+                                    <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3 space-y-2.5">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="font-mono text-[11px] font-semibold text-[#475569]">
+                                          {diagramMode === 'raw' && q.raw_image_url
+                                            ? 'DIAGRAM · RAW SOURCE'
+                                            : 'DIAGRAM · OPT WEBP'}
+                                        </span>
+                                        <div className="inline-flex rounded-md border border-[#CBD5E1] bg-white p-0.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => setQuestionDiagramMode(q.id, 'webp')}
+                                            className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-colors ${
+                                              diagramMode === 'webp'
+                                                ? 'bg-[#2563EB] text-white'
+                                                : 'text-[#475569] hover:text-[#0F172A]'
+                                            }`}
+                                          >
+                                            WebP
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setQuestionDiagramMode(q.id, 'raw')}
+                                            disabled={!q.raw_image_url}
+                                            title={
+                                              q.raw_image_url
+                                                ? 'View raw high-resolution asset'
+                                                : 'Raw asset unavailable'
+                                            }
+                                            className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-colors disabled:opacity-40 ${
+                                              diagramMode === 'raw'
+                                                ? 'bg-[#0F172A] text-white'
+                                                : 'text-[#475569] hover:text-[#0F172A]'
+                                            }`}
+                                          >
+                                            Raw
+                                          </button>
+                                        </div>
+                                      </div>
+                                      <img
+                                        src={activeImageSrc}
+                                        alt={`Question ${q.question_number || idx + 1} diagram (${diagramMode})`}
+                                        className={`rounded border border-[#CBD5E1] bg-white object-contain ${
+                                          isCompact ? 'max-h-40' : 'max-h-72'
+                                        }`}
+                                      />
+                                    </div>
+                                  )}
+
+                                  {/* Options if MCQ */}
+                                  {q.options && q.options.length > 0 && (
+                                    <div
+                                      className={`grid grid-cols-1 sm:grid-cols-2 ${
+                                        isCompact ? 'gap-1.5 pt-1' : 'gap-2 pt-2'
+                                      }`}
+                                    >
+                                      {q.options.map((opt, oIdx) => {
+                                        const isCorrect =
+                                          opt.is_correct ||
+                                          (q.key &&
+                                            q.key.split(',').includes(opt.key || opt.option_key || ''));
+                                        return (
+                                          <div
+                                            key={oIdx}
+                                            className={`rounded-lg border text-xs flex items-center gap-2 ${
+                                              isCompact ? 'p-1.5' : 'p-2.5'
+                                            } ${
+                                              isCorrect
+                                                ? 'bg-[#F0FDF4] border-[#16A34A] text-[#0F172A] font-semibold'
+                                                : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#0F172A]'
+                                            }`}
+                                          >
+                                            <span className="font-mono w-5 h-5 rounded-full bg-white border border-[#CBD5E1] flex items-center justify-center font-bold text-[10px] flex-shrink-0">
+                                              {opt.key || opt.option_key || chr(65 + oIdx)}
+                                            </span>
+                                            <MathRenderer content={opt.text || opt.content_text || ''} />
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+
+                                  {/* Key & Explanation */}
+                                  <div
+                                    className={`flex flex-wrap items-center gap-4 text-xs text-[#475569] border-t border-[#E2E8F0] ${
+                                      isCompact ? 'pt-1.5' : 'pt-2'
+                                    }`}
+                                  >
+                                    <div>
+                                      Answer Key:{' '}
+                                      <strong className="font-mono text-[#0F172A]">{q.key || '—'}</strong>
+                                    </div>
+                                    {q.explanation && (
+                                      <div>
+                                        Explanation: <span className="text-[#475569]">{q.explanation}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Pagination Controls */}
+                          <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                            <span className="text-xs text-[#475569] font-mono">
+                              Showing {startIndex + 1}–{endIndex} of {filteredQuestions.length}
+                            </span>
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                disabled={safePage <= 1}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-40 text-xs font-semibold text-[#0F172A] transition-colors"
+                              >
+                                <ChevronLeft size={14} />
+                                <span>Previous</span>
+                              </button>
+                              <span className="font-mono text-xs font-semibold text-[#0F172A] px-2">
+                                Page {safePage} of {totalPages}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                disabled={safePage >= totalPages}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-40 text-xs font-semibold text-[#0F172A] transition-colors"
+                              >
+                                <span>Next</span>
+                                <ChevronRight size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Collapsible Right-Side "Drop onto Exam Paper" Panel */}
+                    {dropPanelOpen && (
+                      <aside
+                        aria-label="Drop onto Exam Paper"
+                        className="w-full xl:w-72 flex-shrink-0 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between pb-2 border-b border-[#CBD5E1]">
+                          <div className="flex items-center gap-2">
+                            <Layers size={15} className="text-[#2563EB]" />
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                              Drop onto Exam Paper
+                            </h3>
+                          </div>
+                          <span className="font-mono text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] px-1.5 py-0.5 rounded">
+                            {examinations.length}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#475569]">
+                          Drag any question card onto an exam below to attach it directly.
+                        </p>
+
+                        {loadingExams ? (
+                          <p className="text-xs text-[#475569] py-4 text-center">Loading examinations...</p>
+                        ) : examinations.length === 0 ? (
+                          <p className="text-xs text-[#475569] py-4 text-center">
+                            No examinations found. Create one in Examinations first.
+                          </p>
+                        ) : (
+                          <div className="space-y-2 max-h-[540px] overflow-y-auto custom-scrollbar">
+                            {examinations.map((exam) => {
+                              const isDragOver = dragOverExamId === exam.id;
+                              const isAdding = addingToExamId === exam.id;
+                              const justAdded =
+                                dndToast?.type === 'success' && dndToast.examId === exam.id;
+
+                              return (
+                                <div
+                                  key={exam.id}
+                                  onDragOver={(e) => {
+                                    e.preventDefault();
+                                    e.dataTransfer.dropEffect = 'copy';
+                                    if (dragOverExamId !== exam.id) {
+                                      setDragOverExamId(exam.id);
+                                    }
+                                  }}
+                                  onDragLeave={() => {
+                                    setDragOverExamId((prev) => (prev === exam.id ? null : prev));
+                                  }}
+                                  onDrop={(e) => {
+                                    e.preventDefault();
+                                    setDragOverExamId(null);
+                                    const droppedQId =
+                                      e.dataTransfer.getData('question_id') ||
+                                      e.dataTransfer.getData('text/plain') ||
+                                      draggingQuestionId;
+                                    if (droppedQId) {
+                                      handleAddQuestionToExam(exam, droppedQId);
+                                    }
+                                  }}
+                                  className={`p-3 rounded-lg border-2 border-dashed transition-all bg-white space-y-1.5 ${
+                                    isDragOver
+                                      ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/20'
+                                      : justAdded
+                                      ? 'border-[#16A34A] bg-[#F0FDF4]'
+                                      : 'border-[#CBD5E1] hover:border-[#94A3B8]'
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="font-semibold text-xs text-[#0F172A] leading-snug">
+                                      {exam.name}
+                                    </p>
+                                    <span className="font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] flex-shrink-0">
+                                      {exam.status}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-[11px] text-[#475569] font-mono">
+                                    <span>{exam.code || exam.id.slice(0, 8)}</span>
+                                    <span>{exam.duration_minutes}m</span>
+                                  </div>
+                                  {isAdding && (
+                                    <p className="text-[11px] font-semibold text-[#2563EB]">
+                                      Adding question...
+                                    </p>
+                                  )}
+                                  {justAdded && !isAdding && (
+                                    <p className="text-[11px] font-semibold text-[#15803D] flex items-center gap-1">
+                                      <CheckCircle2 size={12} />
+                                      <span>Added to {exam.name}</span>
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </aside>
+                    )}
+                  </div>
                 </div>
               </div>
             </>

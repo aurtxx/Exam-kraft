@@ -332,11 +332,36 @@ export const apiService = {
     const res = await apiClient.post(`/question-banks/${paperId}/import-zip/`, formData);
     return res.data;
   },
+  addQuestionToExam: async (
+    examId: string,
+    questionId: string
+  ): Promise<{ status?: string; question_id?: string; exam_id?: string; question?: Question; message?: string }> => {
+    const res = await apiClient.post(`/examinations/${examId}/add-question/`, {
+      question_id: questionId,
+    });
+    return res.data;
+  },
+  getMindChunk: async (): Promise<Record<string, unknown>> => {
+    const res = await apiClient.get('/analytics/mind-chunk/');
+    return res.data;
+  },
+  getResultsExport: async (params: {
+    scope: 'monthly' | 'student' | 'selected';
+    month?: string;
+    student_id?: string;
+    attempt_ids?: string;
+  }): Promise<Record<string, unknown>> => {
+    const res = await apiClient.get('/analytics/results-export/', { params });
+    return res.data;
+  },
 };
 
 export const setupOrgVault = apiService.setupOrgVault;
 export const unlockExamResults = apiService.unlockExamResults;
 export const getAdminPublicKey = apiService.getAdminPublicKey;
 export const importQuestionZip = apiService.importQuestionZip;
+export const addQuestionToExam = apiService.addQuestionToExam;
+export const getMindChunk = apiService.getMindChunk;
+export const getResultsExport = apiService.getResultsExport;
 
 export default apiClient;
