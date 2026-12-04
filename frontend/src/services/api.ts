@@ -12,10 +12,16 @@ import {
 } from '../types';
 
 const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').trim();
-const API_BASE_URL =
-  RAW_API_BASE_URL.startsWith('/') || RAW_API_BASE_URL.startsWith('http')
-    ? RAW_API_BASE_URL
-    : `https://${RAW_API_BASE_URL.replace(/\/+$/, '')}/api/v1`;
+const normalizeApiBaseUrl = (raw: string): string => {
+  if (raw.startsWith('/') || raw.startsWith('http')) return raw;
+  const cleanHost = raw.replace(/\/+$/, '');
+  const fqdn =
+    cleanHost.includes('.') || cleanHost.startsWith('localhost')
+      ? cleanHost
+      : `${cleanHost}.onrender.com`;
+  return `https://${fqdn}/api/v1`;
+};
+const API_BASE_URL = normalizeApiBaseUrl(RAW_API_BASE_URL);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

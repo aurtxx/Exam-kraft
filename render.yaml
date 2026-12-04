@@ -60,10 +60,7 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_BASE_URL
-        fromService:
-          type: web
-          name: exam-kraft-backend
-          property: host
+        value: https://exam-kraft-backend.onrender.com/api/v1
 
 databases:
   - name: exam-kraft-db
