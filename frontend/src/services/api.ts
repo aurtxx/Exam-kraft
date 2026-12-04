@@ -11,7 +11,11 @@ import {
   Notice,
 } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').trim();
+const API_BASE_URL =
+  RAW_API_BASE_URL.startsWith('/') || RAW_API_BASE_URL.startsWith('http')
+    ? RAW_API_BASE_URL
+    : `https://${RAW_API_BASE_URL.replace(/\/+$/, '')}/api/v1`;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
