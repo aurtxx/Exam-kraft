@@ -25,6 +25,10 @@ from .serializers import (
     prepare_options,
 )
 from apps.accounts.permissions import IsActiveTenantMember, IsOrgAdminOrFaculty, require_tenant
+from apps.engine.services import (
+    invalidate_exam_delivery_cache_for_paper,
+    invalidate_exam_delivery_cache_for_question,
+)
 
 
 def ensure_paper_unlocked(paper):
@@ -109,7 +113,14 @@ class QuestionBankDetailView(ProtectedDeletionMixin, generics.RetrieveUpdateDest
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
-        return super().update(request, *args, **kwargs)
+        response = super().update(request, *args, **kwargs)
+        invalidate_exam_delivery_cache_for_paper(self.kwargs.get('id'))
+        return response
+
+    def perform_destroy(self, instance):
+        paper_id = instance.id
+        super().perform_destroy(instance)
+        invalidate_exam_delivery_cache_for_paper(paper_id)
 
 
 class QuestionListCreateView(APIView):
@@ -322,6 +333,7 @@ class QuestionListCreateView(APIView):
             test_cases=data.get('test_cases', []),
         )
         Option.objects.bulk_create(Option(question=question, **option) for option in options)
+        invalidate_exam_delivery_cache_for_paper(paper.id)
 
         serializer = QuestionSerializer(question)
         ret_data = serializer.data
@@ -341,7 +353,14 @@ class QuestionDetailView(ProtectedDeletionMixin, generics.RetrieveUpdateDestroyA
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
-        return super().update(request, *args, **kwargs)
+        response = super().update(request, *args, **kwargs)
+        invalidate_exam_delivery_cache_for_paper(self.kwargs.get('id'))
+        return response
+
+    def perform_destroy(self, instance):
+        paper_id = instance.id
+        super().perform_destroy(instance)
+        invalidate_exam_delivery_cache_for_paper(paper_id)
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
@@ -361,13 +380,23 @@ class QuestionDetailView(ProtectedDeletionMixin, generics.RetrieveUpdateDestroyA
         return question
 
     def perform_update(self, serializer):
+        old_paper_id = serializer.instance.question_bank_id
         paper = serializer.validated_data.get('question_bank')
-        if paper and paper.pk != serializer.instance.question_bank_id:
+        if paper and paper.pk != old_paper_id:
             tenant = require_tenant(self.request)
             if paper.organization_id != tenant.pk:
                 raise exceptions.ValidationError({'question_bank': 'Unknown question paper.'})
             ensure_paper_unlocked(QuestionBank.all_objects.select_for_update().get(pk=paper.pk, organization=tenant))
         serializer.save()
+        invalidate_exam_delivery_cache_for_question(serializer.instance.id, paper_id=old_paper_id)
+        if serializer.instance.question_bank_id != old_paper_id:
+            invalidate_exam_delivery_cache_for_paper(serializer.instance.question_bank_id)
+
+    def perform_destroy(self, instance):
+        question_id = instance.id
+        paper_id = instance.question_bank_id
+        super().perform_destroy(instance)
+        invalidate_exam_delivery_cache_for_question(question_id, paper_id=paper_id)
 
 
 class SectionListCreateView(generics.ListCreateAPIView):
@@ -431,6 +460,8 @@ class BulkZipUploadView(APIView):
         if 'error' in result:
             return Response(result, status=status.HTTP_400_BAD_REQUEST)
 
+        invalidate_exam_delivery_cache_for_paper(paper.id)
+
         return Response({
             'status': 'SUCCESS',
             'message': f"Successfully ingested {result.get('questions_created', 0)} questions.",
@@ -460,6 +491,8 @@ class BulkQuestionCurateView(APIView):
 
         for q_id, new_order in order_map.items():
             Question.objects.filter(question_bank=paper, id=q_id).update(question_number=int(new_order))
+
+        invalidate_exam_delivery_cache_for_paper(paper.id)
 
         return Response({
             'status': 'SUCCESS',

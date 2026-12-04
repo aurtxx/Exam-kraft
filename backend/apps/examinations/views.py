@@ -32,6 +32,7 @@ from apps.accounts.permissions import (
     require_tenant,
 )
 from apps.analytics.services import evaluate_examination
+from apps.engine.services import invalidate_exam_delivery_cache
 from apps.question_bank.crypto import (
     InvalidSuperPasswordError,
     decrypt_answer_key_with_admin,
@@ -164,7 +165,14 @@ class ExaminationDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
-        return super().update(request, *args, **kwargs)
+        response = super().update(request, *args, **kwargs)
+        invalidate_exam_delivery_cache(self.kwargs.get('id'))
+        return response
+
+    def perform_destroy(self, instance):
+        exam_id = instance.id
+        super().perform_destroy(instance)
+        invalidate_exam_delivery_cache(exam_id)
 
     def get_queryset(self):
         queryset = Examination.objects.filter(organization=require_tenant(self.request))
@@ -290,6 +298,8 @@ class PublishExaminationView(APIView):
         if paper:
             paper.is_locked = True
             paper.save(update_fields=['is_locked'])
+
+        invalidate_exam_delivery_cache(exam.id)
 
         return Response({
             'status': 'PUBLISHED',

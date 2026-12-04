@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -277,15 +278,62 @@ def expire_overdue_attempts(
     return {'scanned': scanned, 'expired': expired, 'would_expire': expired}
 
 
-def build_attempt_payload(
-    attempt: ExaminationAttempt,
-    is_recovered: bool = False,
-    *,
-    now: datetime | None = None,
-) -> dict[str, Any]:
-    """Constructs complete CBT attempt session payload including sections, questions, responses, and palette."""
-    exam = attempt.examination
-    remaining_secs = compute_remaining_seconds(attempt, now=now, from_start=not is_recovered)
+EXAM_DELIVERY_CACHE_TTL_SECONDS = 3600
+
+
+def exam_delivery_cache_key(exam_id) -> str:
+    """Return the Redis/Django cache key for an examination's delivery payload."""
+    return f"exam_delivery:{exam_id}"
+
+
+def invalidate_exam_delivery_cache(exam_id) -> None:
+    """Delete the cached exam delivery payload for a single examination."""
+    if exam_id:
+        cache.delete(exam_delivery_cache_key(exam_id))
+
+
+def invalidate_exam_delivery_cache_for_paper(paper_id) -> None:
+    """Invalidate cached exam delivery payloads for all examinations using a question paper."""
+    if not paper_id:
+        return
+    exam_ids = set(
+        Examination.all_objects.filter(question_paper_id=paper_id).values_list('id', flat=True)
+    )
+    exam_ids.update(
+        Examination.all_objects.filter(
+            sections__exam_questions__question__question_bank_id=paper_id
+        ).values_list('id', flat=True)
+    )
+    for eid in exam_ids:
+        cache.delete(exam_delivery_cache_key(eid))
+
+
+def invalidate_exam_delivery_cache_for_question(question_id, paper_id=None) -> None:
+    """Invalidate cached exam delivery payloads for all examinations referencing a question."""
+    exam_ids = set()
+    if question_id:
+        exam_ids.update(
+            Examination.all_objects.filter(
+                sections__exam_questions__question_id=question_id
+            ).values_list('id', flat=True)
+        )
+    if paper_id:
+        exam_ids.update(
+            Examination.all_objects.filter(question_paper_id=paper_id).values_list('id', flat=True)
+        )
+    for eid in exam_ids:
+        cache.delete(exam_delivery_cache_key(eid))
+
+
+def get_exam_delivery_payload(exam: Examination) -> dict[str, Any]:
+    """
+    Read-through cache for the exam-level delivery payload (sections/questions + exam metadata)
+    keyed by `exam_delivery:{exam_id}`.
+    """
+    cache_key = exam_delivery_cache_key(exam.id)
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     sections_data = []
     total_q_count = 0
@@ -316,7 +364,7 @@ def build_attempt_payload(
 
     if not total_q_count and exam.question_paper:
         sections_data.clear()
-        paper_questions = exam.question_paper.questions.all().order_by('question_number', 'created_at')
+        paper_questions = exam.question_paper.questions.prefetch_related('options').all().order_by('question_number', 'created_at')
         grouped = defaultdict(list)
         for q in paper_questions:
             s_name = q.section_name or (q.section.name if q.section else 'General')
@@ -337,6 +385,39 @@ def build_attempt_payload(
             })
             total_q_count += len(sec_qids)
             order_idx += 1
+
+    payload = {
+        'sections': sections_data,
+        'total_q_count': total_q_count,
+        'exam': {
+            'id': str(exam.id),
+            'name': exam.name,
+            'duration_minutes': exam.duration_minutes,
+            'total_marks': float(exam.total_marks),
+            'instructions': exam.instructions,
+            'camera_proctoring': exam.camera_proctoring,
+            'max_window_switches': exam.max_window_switches,
+            'allow_section_skip': exam.allow_section_skip,
+        },
+    }
+    cache.set(cache_key, payload, timeout=EXAM_DELIVERY_CACHE_TTL_SECONDS)
+    return payload
+
+
+def build_attempt_payload(
+    attempt: ExaminationAttempt,
+    is_recovered: bool = False,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Constructs complete CBT attempt session payload including sections, questions, responses, and palette."""
+    exam = attempt.examination
+    remaining_secs = compute_remaining_seconds(attempt, now=now, from_start=not is_recovered)
+
+    delivery = get_exam_delivery_payload(exam)
+    sections_data = delivery['sections']
+    total_q_count = delivery['total_q_count']
+    exam_meta = delivery['exam']
 
     responses_qs = attempt.responses.all()
     existing_responses = {}
@@ -393,16 +474,7 @@ def build_attempt_payload(
                 is_active=True, batch__organization_id=exam.organization_id
             ).values_list('roll_number', flat=True).first(),
         },
-        'exam': {
-            'id': str(exam.id),
-            'name': exam.name,
-            'duration_minutes': exam.duration_minutes,
-            'total_marks': float(exam.total_marks),
-            'instructions': exam.instructions,
-            'camera_proctoring': exam.camera_proctoring,
-            'max_window_switches': exam.max_window_switches,
-            'allow_section_skip': exam.allow_section_skip,
-        }
+        'exam': exam_meta,
     }
 
 
@@ -621,8 +693,8 @@ def submit_attempt(
 
         max_switches = max_allowed_switches(attempt)
         proctoring_exceeded = attempt.tab_switch_count > max_switches
-        # Unify deadline boundary with hard_deadline grace period & support small client skew for AUTO_TIMER_EXPIRY
-        deadline_reached = check_now >= hard_deadline(attempt) or (
+        # Derive AUTO_SUBMITTED once server_deadline is reached (including inside the grace window) & allow 5s client skew for AUTO_TIMER_EXPIRY
+        deadline_reached = check_now >= attempt.server_deadline or (
             reason == "AUTO_TIMER_EXPIRY" and check_now >= (attempt.server_deadline - timedelta(seconds=5))
         )
 
