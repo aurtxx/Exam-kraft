@@ -98,7 +98,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.NOTICE(">>> Starting Exam-Kraft Demo Data Seeding..."))
 
         # 1. Organizations
-        org_exam-kraft, _ = Organization.objects.update_or_create(
+        org_exam_kraft, _ = Organization.objects.update_or_create(
             slug="exam-kraft-academy",
             defaults={"name": "Exam-Kraft Academy", "is_active": True},
         )
@@ -122,7 +122,7 @@ class Command(BaseCommand):
             org_pw,
             UserRole.ORG_ADMIN,
             "Exam-Kraft Org Administrator",
-            org_exam-kraft,
+            org_exam_kraft,
         )
         faculty = self._create_user(
             "faculty@exam-kraft.local",
@@ -130,7 +130,7 @@ class Command(BaseCommand):
             fac_pw,
             UserRole.FACULTY,
             "Dr. Rajesh Sharma",
-            org_exam-kraft,
+            org_exam_kraft,
         )
         # Additional OrgAdmin for Apex
         self._create_user(
@@ -144,7 +144,7 @@ class Command(BaseCommand):
 
         # 3. Master Data: Batches & Centers
         batch_eng, _ = Batch.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="ENG-12A",
             defaults={
                 "name": "Class 12 - Engineering Batch A",
@@ -153,7 +153,7 @@ class Command(BaseCommand):
             },
         )
         batch_med, _ = Batch.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="MED-12B",
             defaults={
                 "name": "Class 12 - Medical Batch B",
@@ -163,7 +163,7 @@ class Command(BaseCommand):
         )
 
         center_main, _ = ExaminationCenter.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="CENTER-MAIN",
             defaults={
                 "name": "Main Campus Computer Lab (Capacity: 120)",
@@ -172,7 +172,7 @@ class Command(BaseCommand):
             },
         )
         center_north, _ = ExaminationCenter.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="CENTER-NORTH",
             defaults={
                 "name": "North Annex Hall (Capacity: 80)",
@@ -198,7 +198,7 @@ class Command(BaseCommand):
             stu_pw,
             UserRole.STUDENT,
             "Primary Demo Student",
-            org_exam-kraft,
+            org_exam_kraft,
         )
         student_users.append(primary_stu)
         StudentBatchEnrollment.objects.update_or_create(
@@ -216,7 +216,7 @@ class Command(BaseCommand):
                 stu_pw,
                 UserRole.STUDENT,
                 f"Candidate {i:03d}",
-                org_exam-kraft,
+                org_exam_kraft,
             )
             student_users.append(cand_user)
             roll = f"ROLL-{i:03d}"
@@ -241,7 +241,7 @@ class Command(BaseCommand):
 
         # 5. Question Banks & Varied Question Types
         qbank, _ = QuestionBank.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             name="Comprehensive STEM & Aptitude Question Bank",
             defaults={
                 "exam_type": "JEE_MAIN",
@@ -460,7 +460,7 @@ class Command(BaseCommand):
 
         for sec_order, (sec_name, q_list) in enumerate(subject_data.items(), start=1):
             sec, _ = Section.all_objects.update_or_create(
-                organization=org_exam-kraft,
+                organization=org_exam_kraft,
                 question_bank=qbank,
                 name=sec_name,
                 defaults={"order": sec_order},
@@ -518,7 +518,7 @@ class Command(BaseCommand):
 
         # Lifecycle 1: DRAFT
         exam_draft, _ = Examination.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="EXAM-DRAFT-01",
             defaults={
                 "name": "Class 12 - Periodic Assessment (Draft)",
@@ -535,7 +535,7 @@ class Command(BaseCommand):
 
         # Lifecycle 2: PUBLISHED
         exam_pub, _ = Examination.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="EXAM-PUB-01",
             defaults={
                 "name": "Class 12 - National Benchmark Exam 2026",
@@ -554,7 +554,7 @@ class Command(BaseCommand):
 
         # Lifecycle 3: ONGOING (with sample attempts demonstrating all 5 NTA palette states)
         exam_ongoing, _ = Examination.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="EXAM-LIVE-01",
             defaults={
                 "name": "Class 12 - Live Diagnostic CBT Test",
@@ -603,7 +603,7 @@ class Command(BaseCommand):
 
         # Lifecycle 4: EVALUATED
         exam_eval, _ = Examination.all_objects.update_or_create(
-            organization=org_exam-kraft,
+            organization=org_exam_kraft,
             code="EXAM-EVAL-01",
             defaults={
                 "name": "All-India Engineering Preliminary Assessment",
