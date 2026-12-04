@@ -97,7 +97,8 @@ class BulkZipIngestTestCase(TestCase):
         self.assertTrue(q.image_url.endswith('_opt.webp'))
         self.assertTrue(q.raw_image_url.endswith('_raw.png'))
         self.assertEqual(q.key, '')
-        self.assertEqual(q.encrypted_answer_payload['version'], 1)
+        self.assertEqual(q.encrypted_answer_payload['version'], 2)
+        self.assertEqual(q.encrypted_answer_payload['algorithm'], 'ML-KEM-768+RSA-OAEP+AES-256-GCM')
         self.assertEqual(
             decrypt_answer_key_with_admin(q.encrypted_answer_payload, "SuperSecret#2026", encrypted_priv_pem),
             "B",
