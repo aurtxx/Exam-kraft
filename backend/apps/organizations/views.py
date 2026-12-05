@@ -311,3 +311,158 @@ class SetupVaultView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class VaultRecoveryExportView(APIView):
+    """Admin-only endpoint to export an encrypted vault recovery bundle after verifying super_password."""
+    permission_classes = [IsAuthenticated, IsTenantMember, IsOrgAdmin]
+    throttle_scope = 'unlock_vault'
+
+    def post(self, request):
+        from django.utils import timezone
+        from apps.question_bank.crypto import load_admin_private_key
+
+        tenant = require_tenant(request)
+        if not tenant.admin_encrypted_private_key or not tenant.admin_public_key_pem:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'VAULT_NOT_INITIALIZED',
+                    'message': 'Organization answer-key vault is not initialized yet.',
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        super_password = request.data.get('super_password')
+        if not isinstance(super_password, str) or not super_password:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'INVALID_SUPER_PASSWORD',
+                    'message': 'A non-empty super_password is required.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            load_admin_private_key(super_password, tenant.admin_encrypted_private_key)
+        except Exception:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'INVALID_SUPER_PASSWORD',
+                    'message': 'Incorrect super_password.',
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        bundle = {
+            'format': 'exam-kraft-vault-recovery-v1',
+            'organization_id': str(tenant.id),
+            'organization_name': tenant.name,
+            'exported_at': timezone.now().isoformat(),
+            'admin_public_key_pem': tenant.admin_public_key_pem,
+            'admin_encrypted_private_key': tenant.admin_encrypted_private_key,
+        }
+        return Response({'status': 'SUCCESS', 'recovery_bundle': bundle}, status=status.HTTP_200_OK)
+
+
+class VaultRecoveryRotatePasswordView(APIView):
+    """Admin-only endpoint to rotate the vault super_password or restore from a recovery bundle."""
+    permission_classes = [IsAuthenticated, IsTenantMember, IsOrgAdmin]
+    throttle_scope = 'unlock_vault'
+
+    @transaction.atomic
+    def post(self, request):
+        import json
+        import base64
+        import os
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from apps.question_bank.crypto import load_admin_private_key, _derive_key_from_secret
+
+        tenant = require_tenant(request)
+        org = Organization.objects.select_for_update().get(pk=tenant.pk)
+
+        bundle = request.data.get('recovery_bundle')
+        old_pw = request.data.get('old_super_password')
+        new_pw = request.data.get('new_super_password')
+
+        if not isinstance(old_pw, str) or not old_pw or not isinstance(new_pw, str) or not new_pw:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'INVALID_PARAMETERS',
+                    'message': 'Both old_super_password and new_super_password are required.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        enc_pem = (
+            bundle.get('admin_encrypted_private_key')
+            if isinstance(bundle, dict) and bundle.get('admin_encrypted_private_key')
+            else org.admin_encrypted_private_key
+        )
+        pub_pem = (
+            bundle.get('admin_public_key_pem')
+            if isinstance(bundle, dict) and bundle.get('admin_public_key_pem')
+            else org.admin_public_key_pem
+        )
+
+        if not enc_pem or not pub_pem:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'VAULT_NOT_INITIALIZED',
+                    'message': 'No vault key or recovery bundle available.',
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        try:
+            loaded = load_admin_private_key(old_pw, enc_pem)
+        except Exception:
+            return Response(
+                {
+                    'status': 'ERROR',
+                    'code': 'INVALID_SUPER_PASSWORD',
+                    'message': 'Incorrect old_super_password.',
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if isinstance(loaded, dict) and loaded.get('version') == 2:
+            rsa_enc_pem = loaded['rsa_priv'].private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.PKCS8,
+                encryption_algorithm=serialization.BestAvailableEncryption(new_pw.encode('utf-8')),
+            ).decode('utf-8')
+            dk_salt = os.urandom(16)
+            dk_nonce = os.urandom(12)
+            dk_kek = _derive_key_from_secret(new_pw, dk_salt)
+            dk_ct = AESGCM(dk_kek).encrypt(dk_nonce, loaded['mlkem_dk'], b'exam-kraft-mlkem-dk')
+            reencrypted_pem = json.dumps({
+                'version': 2,
+                'rsa_enc_pem': rsa_enc_pem,
+                'mlkem_dk_salt_b64': base64.b64encode(dk_salt).decode('ascii'),
+                'mlkem_dk_nonce_b64': base64.b64encode(dk_nonce).decode('ascii'),
+                'mlkem_dk_ct_b64': base64.b64encode(dk_ct).decode('ascii'),
+            })
+        else:
+            reencrypted_pem = loaded.private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.PKCS8,
+                encryption_algorithm=serialization.BestAvailableEncryption(new_pw.encode('utf-8')),
+            ).decode('utf-8')
+
+        org.admin_public_key_pem = pub_pem
+        org.admin_encrypted_private_key = reencrypted_pem
+        org.save(update_fields=['admin_public_key_pem', 'admin_encrypted_private_key', 'updated_at'])
+
+        return Response(
+            {
+                'status': 'SUCCESS',
+                'message': 'Vault super_password rotated successfully.',
+            },
+            status=status.HTTP_200_OK,
+        )

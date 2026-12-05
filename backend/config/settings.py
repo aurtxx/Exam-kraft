@@ -268,6 +268,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': (
+        'apps.accounts.authentication.SessionActivityJWTAuthentication',
         'rest_framework_simplejwt.authentication.JWTAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ),
@@ -289,6 +290,9 @@ REST_FRAMEWORK = {
         'unlock_vault': '5/minute',
     },
 }
+
+# Session Inactivity Timeout (seconds, default 15 minutes)
+SESSION_INACTIVITY_TIMEOUT_SECONDS = int(os.environ.get('SESSION_INACTIVITY_TIMEOUT_SECONDS', 900))
 
 # SimpleJWT Configuration
 SIMPLE_JWT = {

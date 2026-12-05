@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam-Kraft Auto-Login</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">EK</span>
+    <div>
+      <div class="title">Exam-Kraft Auto-Login</div>
+      <div class="subtitle">Select desired user profile</div>
+    </div>
+  </header>
+
+  <main class="content">
+    <label class="toggle-row">
+      <input type="checkbox" id="auto-enabled" />
+      <span>Auto-login automatically on <code>/login</code></span>
+    </label>
+
+    <div class="section-label">Saved User Profiles</div>
+    <div id="profiles-list" class="profiles-list"></div>
+
+    <button type="button" id="login-now-btn" class="btn-primary">
+      Auto-Login Active Tab Now
+    </button>
+
+    <details class="add-box">
+      <summary>+ Add Custom User Profile</summary>
+      <form id="add-profile-form" class="add-form">
+        <input type="text" id="new-label" placeholder="Label (e.g. Demo Admin)" required />
+        <input type="text" id="new-username" placeholder="Username" required />
+        <input type="password" id="new-password" placeholder="Password" required />
+        <button type="submit" class="btn-secondary">Save Profile</button>
+      </form>
+    </details>
+
+    <div id="status-msg" class="status-msg" role="status"></div>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

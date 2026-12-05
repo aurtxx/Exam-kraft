@@ -560,3 +560,45 @@ class AddQuestionToExamView(APIView):
             'question_bank_id': str(paper.id),
             'question': QuestionSerializer(cloned_question).data,
         }, status=status.HTTP_201_CREATED)
+
+
+class PracticeExamView(APIView):
+    """Post-exam untimed practice mode for students on EVALUATED examinations."""
+    permission_classes = [IsAuthenticated, IsActiveTenantMember]
+
+    def get(self, request, exam_id):
+        tenant = require_tenant(request)
+        exam_qs = Examination.all_objects.filter(id=exam_id)
+        if tenant:
+            exam_qs = exam_qs.filter(organization=tenant)
+        exam = exam_qs.first()
+        if not exam:
+            return Response({'status': 'ERROR', 'message': 'Examination not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if exam.status != 'EVALUATED':
+            return Response(
+                {'status': 'ERROR', 'message': 'Practice mode is available only after results are evaluated.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        questions = []
+        for eq in exam.exam_questions.select_related('question').order_by('order'):
+            q = eq.question
+            questions.append({
+                'id': str(q.id),
+                'section': q.section,
+                'question_type': q.question_type,
+                'content_text': q.content_text,
+                'options': q.options,
+                'key': q.key,
+                'explanation': q.explanation,
+            })
+
+        return Response(
+            {
+                'status': 'SUCCESS',
+                'mode': 'PRACTICE',
+                'exam': {'id': str(exam.id), 'name': exam.name},
+                'questions': questions,
+            },
+            status=status.HTTP_200_OK,
+        )

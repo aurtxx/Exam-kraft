@@ -6,6 +6,7 @@ from .views import (
     SubmitAttemptView,
     ResumeAttemptView,
     ProctoringEventView,
+    ExtendAttemptDeadlineView,
 )
 from apps.analytics.views import AttemptReportView
 
@@ -27,8 +28,9 @@ urlpatterns = [
     # Resume
     path('<uuid:id>/resume/', ResumeAttemptView.as_view(), name='attempt-resume'),
     
-    # Proctoring
+    # Proctoring & Invigilator
     path('<uuid:id>/proctoring_event/', ProctoringEventView.as_view(), name='attempt-proctoring-event'),
+    path('<uuid:id>/extend/', ExtendAttemptDeadlineView.as_view(), name='attempt-extend-deadline'),
     
     # Reports & Results
     path('<uuid:id>/report/', AttemptReportView.as_view(), name='attempt-report'),

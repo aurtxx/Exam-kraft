@@ -1,4 +1,5 @@
 from django.urls import path
+from apps.engine.views import LiveInvigilatorView
 from .views import (
     ExaminationListCreateView,
     ExaminationDetailView,
@@ -7,6 +8,7 @@ from .views import (
     StaffPreviewView,
     UnlockResultsView,
     AddQuestionToExamView,
+    PracticeExamView,
 )
 from apps.engine.views import StartAttemptView
 from apps.analytics.views import EvaluateExaminationView, ExaminationResultsView
@@ -22,4 +24,6 @@ urlpatterns = [
     path('<uuid:id>/add-question/', AddQuestionToExamView.as_view(), name='examinations-add-question'),
     path('<uuid:exam_id>/evaluate/', EvaluateExaminationView.as_view(), name='examinations-evaluate'),
     path('<uuid:exam_id>/results/', ExaminationResultsView.as_view(), name='examinations-results'),
+    path('<uuid:exam_id>/live-status/', LiveInvigilatorView.as_view(), name='examinations-live-status'),
+    path('<uuid:exam_id>/practice/', PracticeExamView.as_view(), name='examinations-practice'),
 ]

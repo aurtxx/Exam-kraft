@@ -105,3 +105,124 @@ class ProctoringEventView(APIView):
             tenant=getattr(request, 'tenant', None),
         )
         return Response(outcome.data, status=outcome.http_status)
+
+
+class LiveInvigilatorView(APIView):
+    """Staff-only live monitor snapshot for an examination's attempts and assignments."""
+    permission_classes = [IsAuthenticated, IsTenantMember]
+
+    def get(self, request, exam_id):
+        from rest_framework import status
+        from apps.accounts.permissions import require_tenant
+        from apps.engine.models import ExaminationAttempt
+        from apps.examinations.models import Examination, CandidateAssignment
+        from apps.accounts.models import UserRole
+
+        if request.user.role not in (UserRole.SUPERADMIN, UserRole.ORG_ADMIN, UserRole.FACULTY):
+            return Response({'status': 'ERROR', 'message': 'Staff access required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        tenant = require_tenant(request)
+        exam_qs = Examination.all_objects.filter(id=exam_id)
+        if tenant:
+            exam_qs = exam_qs.filter(organization=tenant)
+        exam = exam_qs.first()
+        if not exam:
+            return Response({'status': 'ERROR', 'message': 'Examination not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        assignments = CandidateAssignment.objects.filter(exam=exam).select_related('student', 'student__profile')
+        attempts = {
+            a.user_id: a
+            for a in ExaminationAttempt.objects.filter(examination=exam).select_related('user', 'user__profile')
+        }
+        total_questions = exam.exam_questions.count() if hasattr(exam, 'exam_questions') else 0
+
+        rows = []
+        seen_students = set()
+        for assign in assignments:
+            stu = assign.student
+            seen_students.add(stu.id)
+            att = attempts.get(stu.id)
+            rows.append({
+                'student_id': str(stu.id),
+                'student_name': getattr(getattr(stu, 'profile', None), 'full_name', '') or stu.username,
+                'username': stu.username,
+                'attempt_id': str(att.id) if att else None,
+                'status': att.status if att else 'NOT_STARTED',
+                'remaining_seconds': att.remaining_seconds if att else None,
+                'server_deadline': att.server_deadline.isoformat() if att and att.server_deadline else None,
+                'answered_count': att.responses.count() if att else 0,
+                'total_questions': total_questions,
+            })
+
+        for stu_id, att in attempts.items():
+            if stu_id in seen_students:
+                continue
+            stu = att.user
+            rows.append({
+                'student_id': str(stu.id),
+                'student_name': getattr(getattr(stu, 'profile', None), 'full_name', '') or stu.username,
+                'username': stu.username,
+                'attempt_id': str(att.id),
+                'status': att.status,
+                'remaining_seconds': att.remaining_seconds,
+                'server_deadline': att.server_deadline.isoformat() if att.server_deadline else None,
+                'answered_count': att.responses.count(),
+                'total_questions': total_questions,
+            })
+
+        return Response(
+            {
+                'status': 'SUCCESS',
+                'exam': {'id': str(exam.id), 'name': getattr(exam, 'title', getattr(exam, 'name', 'Exam')), 'status': exam.status},
+                'candidates': rows,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ExtendAttemptDeadlineView(APIView):
+    """Staff-only endpoint to extend an active attempt's server_deadline by extra_minutes."""
+    permission_classes = [IsAuthenticated, IsTenantMember]
+
+    def patch(self, request, id):
+        from datetime import timedelta
+        from rest_framework import status
+        from apps.accounts.permissions import require_tenant
+        from apps.engine.models import ExaminationAttempt
+        from apps.accounts.models import UserRole
+
+        if request.user.role not in (UserRole.SUPERADMIN, UserRole.ORG_ADMIN, UserRole.FACULTY):
+            return Response({'status': 'ERROR', 'message': 'Staff access required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            extra_minutes = int(request.data.get('extra_minutes', 0))
+        except (TypeError, ValueError):
+            extra_minutes = 0
+
+        if extra_minutes < 1 or extra_minutes > 180:
+            return Response(
+                {'status': 'ERROR', 'message': 'extra_minutes must be between 1 and 180.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tenant = require_tenant(request)
+        qs = ExaminationAttempt.objects.select_for_update().filter(id=id)
+        if tenant:
+            qs = qs.filter(examination__organization=tenant)
+        attempt = qs.first()
+        if not attempt:
+            return Response({'status': 'ERROR', 'message': 'Attempt not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        attempt.server_deadline = attempt.server_deadline + timedelta(minutes=extra_minutes)
+        attempt.save(update_fields=['server_deadline'])
+
+        return Response(
+            {
+                'status': 'SUCCESS',
+                'attempt_id': str(attempt.id),
+                'extra_minutes': extra_minutes,
+                'server_deadline': attempt.server_deadline.isoformat(),
+                'remaining_seconds': attempt.remaining_seconds,
+            },
+            status=status.HTTP_200_OK,
+        )

@@ -311,6 +311,22 @@ export const apiService = {
     });
     return res.data;
   },
+  exportVaultRecovery: async (
+    superPassword: string
+  ): Promise<{ status: string; recovery_bundle: Record<string, unknown> }> => {
+    const res = await apiClient.post('/organizations/vault-recovery/export/', {
+      super_password: superPassword,
+    });
+    return res.data;
+  },
+  rotateVaultPassword: async (payload: {
+    old_super_password: string;
+    new_super_password: string;
+    recovery_bundle?: Record<string, unknown>;
+  }): Promise<{ status: string; message: string }> => {
+    const res = await apiClient.post('/organizations/vault-recovery/rotate/', payload);
+    return res.data;
+  },
   unlockExamResults: async (
     examId: string,
     superPassword: string

@@ -1,7 +1,10 @@
+import time
 import io
 import csv
 import secrets
 import uuid
+from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.db.models.functions import Trim
@@ -11,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser, BaseParser
 from rest_framework_simplejwt.views import TokenRefreshView
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from rest_framework_simplejwt.exceptions import TokenError
 from .models import User, UserProfile, UserRole, FacultyProfile
 from .serializers import (
@@ -69,6 +72,25 @@ class LoginView(APIView):
         user = serializer.validated_data['user']
         access = serializer.validated_data['access']
         refresh = serializer.validated_data['refresh']
+
+        timeout_seconds = getattr(settings, 'SESSION_INACTIVITY_TIMEOUT_SECONDS', 900)
+        try:
+            decoded_access = AccessToken(access)
+            jti = decoded_access.get('jti')
+            if jti:
+                now = time.time()
+                cache.set(
+                    f'session_created_at:{jti}',
+                    now,
+                    timeout=timeout_seconds + 3600,
+                )
+                cache.set(
+                    f'session_last_active:{user.id}:{jti}',
+                    now,
+                    timeout=timeout_seconds + 3600,
+                )
+        except TokenError:
+            pass
 
         user_data = UserSerializer(user).data
         org_data = OrganizationSerializer(user.organization).data if user.organization else None
@@ -131,6 +153,12 @@ class LogoutView(APIView):
                     RefreshToken(refresh_token).blacklist()
                 except TokenError:
                     pass
+        if request.auth:
+            jti = request.auth.get('jti')
+            if jti:
+                cache.set(f'revoked_jti:{jti}', True, timeout=86400)
+        if request.user and request.user.is_authenticated:
+            cache.set(f'user_logout_ts:{request.user.id}', time.time(), timeout=86400)
         return Response(
             {
                 'status': 'SUCCESS',

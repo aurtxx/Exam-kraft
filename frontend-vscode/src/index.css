@@ -1,0 +1,177 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+:root[data-theme='cobalt'] {
+  --bg-canvas: #F1F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --bg-command: #0F172A;
+  --border-crisp: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-muted: #475569;
+  --accent-primary: #2563EB;
+  --accent-primary-hover: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --status-answered: #16A34A;
+  --status-not-answered: #DC2626;
+  --status-marked: #7C3AED;
+  --status-warning: #D97706;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius-card: 12px;
+  --radius-control: 8px;
+}
+
+:root[data-theme='teal'] {
+  --accent-primary: #0D9488;
+  --accent-primary-hover: #0F766E;
+  --accent-soft: #F0FDFA;
+}
+
+:root[data-theme='indigo'] {
+  --accent-primary: #4F46E5;
+  --accent-primary-hover: #4338CA;
+  --accent-soft: #EEF2FF;
+}
+
+html.hc {
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --bg-command: #000000;
+  --border-crisp: #0F172A;
+  --text-primary: #000000;
+  --text-muted: #1E293B;
+  --accent-primary: #0038A8;
+  --accent-primary-hover: #002673;
+  --accent-soft: #DBEAFE;
+  --status-answered: #15803D;
+  --status-not-answered: #B91C1C;
+  --status-marked: #6D28D9;
+  --status-warning: #B45309;
+}
+
+html.hc body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Dynamic Material theme & High-Contrast accent tinting */
+:root[data-theme='teal'] .bg-\[\#2563EB\],
+:root[data-theme='indigo'] .bg-\[\#2563EB\],
+html.hc .bg-\[\#2563EB\],
+:root[data-theme='teal'] .bg-primary-600,
+:root[data-theme='indigo'] .bg-primary-600,
+html.hc .bg-primary-600 {
+  background-color: var(--accent-primary) !important;
+}
+
+:root[data-theme='teal'] .hover\:bg-\[\#1D4ED8\]:hover,
+:root[data-theme='indigo'] .hover\:bg-\[\#1D4ED8\]:hover,
+html.hc .hover\:bg-\[\#1D4ED8\]:hover {
+  background-color: var(--accent-primary-hover) !important;
+}
+
+:root[data-theme='teal'] .text-\[\#2563EB\],
+:root[data-theme='indigo'] .text-\[\#2563EB\],
+html.hc .text-\[\#2563EB\] {
+  color: var(--accent-primary) !important;
+}
+
+:root[data-theme='teal'] .border-\[\#2563EB\],
+:root[data-theme='indigo'] .border-\[\#2563EB\],
+html.hc .border-\[\#2563EB\] {
+  border-color: var(--accent-primary) !important;
+}
+
+:root[data-theme='teal'] .bg-\[\#EFF6FF\],
+:root[data-theme='indigo'] .bg-\[\#EFF6FF\],
+html.hc .bg-\[\#EFF6FF\] {
+  background-color: var(--accent-soft) !important;
+}
+
+html.hc header {
+  border-bottom-width: 2px;
+  border-color: #0F172A;
+}
+
+html.hc [data-cbt-root] {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+html.hc [data-cbt-root] header {
+  background-color: #000000;
+  border-bottom: 2px solid #FFFFFF;
+}
+
+html.hc button:focus-visible,
+html.hc input:focus-visible,
+html.hc select:focus-visible {
+  outline: 3px solid #000000;
+  outline-offset: 2px;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    @apply antialiased font-sans min-h-screen;
+  }
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    min-height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}

@@ -511,3 +511,93 @@ class AdminPublicKeyView(APIView):
             'admin_public_key_pem': tenant.admin_public_key_pem,
         }, status=status.HTTP_200_OK)
 
+
+
+class QuestionCsvTemplateView(APIView):
+    """Downloadable CSV template for bulk question import."""
+    permission_classes = [IsAuthenticated, IsActiveTenantMember]
+
+    def get(self, request):
+        from django.http import HttpResponse
+        csv_content = (
+            "section,question_type,content_text,option_a,option_b,option_c,option_d,correct_answer,positive_marks,negative_marks,explanation\n"
+            "Physics,MCQ_SINGLE,What is the SI unit of force?,Newton,Joule,Watt,Pascal,A,4,1,Force is measured in Newtons (N).\n"
+        )
+        response = HttpResponse(csv_content, content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="exam_kraft_question_template.csv"'
+        return response
+
+
+class BulkQuestionCsvImportView(APIView):
+    """Bulk import questions from CSV with per-row validation error reporting."""
+    permission_classes = [IsAuthenticated, IsActiveTenantMember, IsOrgAdminOrFaculty]
+
+    def post(self, request, paper_id):
+        import csv
+        import io
+
+        tenant = require_tenant(request)
+        paper_qs = QuestionPaper.objects.filter(id=paper_id)
+        if tenant:
+            paper_qs = paper_qs.filter(organization=tenant)
+        paper = paper_qs.first()
+        if not paper:
+            return Response({'status': 'ERROR', 'message': 'Question paper not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        upload = request.FILES.get('file')
+        if not upload:
+            return Response({'status': 'ERROR', 'message': 'CSV file is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            decoded = upload.read().decode('utf-8-sig')
+        except UnicodeDecodeError:
+            return Response({'status': 'ERROR', 'message': 'File must be UTF-8 encoded CSV.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        reader = csv.DictReader(io.StringIO(decoded))
+        created_count = 0
+        errors = []
+
+        for row_num, row in enumerate(reader, start=2):
+            content_text = (row.get('content_text') or '').strip()
+            correct_answer = (row.get('correct_answer') or '').strip()
+            if not content_text or not correct_answer:
+                errors.append({'row': row_num, 'error': 'content_text and correct_answer are required.'})
+                continue
+
+            q_type = (row.get('question_type') or 'MCQ_SINGLE').strip()
+            options = []
+            for key, col in [('A', 'option_a'), ('B', 'option_b'), ('C', 'option_c'), ('D', 'option_d')]:
+                text = (row.get(col) or '').strip()
+                if text:
+                    options.append({'key': key, 'text': text, 'is_correct': key in correct_answer.split(',')})
+
+            try:
+                pos = float(row.get('positive_marks') or 4)
+                neg = float(row.get('negative_marks') or 1)
+            except ValueError:
+                errors.append({'row': row_num, 'error': 'positive_marks and negative_marks must be numeric.'})
+                continue
+
+            Question.objects.create(
+                organization=paper.organization,
+                question_paper=paper,
+                section=(row.get('section') or 'General').strip(),
+                question_type=q_type,
+                content_text=content_text,
+                options=options,
+                key=correct_answer,
+                positive_marks=pos,
+                negative_marks=neg,
+                explanation=(row.get('explanation') or '').strip(),
+            )
+            created_count += 1
+
+        return Response(
+            {
+                'status': 'SUCCESS',
+                'created_count': created_count,
+                'error_count': len(errors),
+                'errors': errors,
+            },
+            status=status.HTTP_201_CREATED if created_count > 0 else status.HTTP_400_BAD_REQUEST,
+        )

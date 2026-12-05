@@ -8,6 +8,8 @@ from .views import (
     BulkZipUploadView,
     BulkQuestionCurateView,
     AdminPublicKeyView,
+    QuestionCsvTemplateView,
+    BulkQuestionCsvImportView,
 )
 
 urlpatterns = [
@@ -18,6 +20,8 @@ urlpatterns = [
     path('<uuid:paper_id>/sections/', SectionListCreateView.as_view(), name='qbank-paper-sections'),
     path('<uuid:paper_id>/upload-zip/', BulkZipUploadView.as_view(), name='qbank-upload-zip'),
     path('<uuid:paper_id>/import-zip/', BulkZipUploadView.as_view(), name='qbank-import-zip'),
+    path('csv-template/', QuestionCsvTemplateView.as_view(), name='qbank-csv-template'),
+    path('<uuid:paper_id>/import-csv/', BulkQuestionCsvImportView.as_view(), name='qbank-import-csv'),
     path('<uuid:paper_id>/curate/', BulkQuestionCurateView.as_view(), name='qbank-curate'),
     path('tags/', TagListCreateView.as_view(), name='qbank-tags'),
 ]

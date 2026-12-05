@@ -15,6 +15,13 @@ export const Login: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname;
+  const reasonParam = new URLSearchParams(location.search).get('reason');
+  const sessionBanner =
+    reasonParam === 'inactive'
+      ? 'Unauthorized — Session expired due to inactivity. Please verify your identity.'
+      : reasonParam === 'unauthorized' || reasonParam === 'logged_out'
+      ? 'Unauthorized — Verify your identity to continue.'
+      : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +101,16 @@ export const Login: React.FC = () => {
                   </p>
                 </div>
               </div>
+
+              {sessionBanner && !error && (
+                <div
+                  role="alert"
+                  className="mb-5 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#DC2626] text-[#DC2626] flex items-start gap-2.5 text-sm font-medium"
+                >
+                  <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+                  <span>{sessionBanner}</span>
+                </div>
+              )}
 
               {error && (
                 <div

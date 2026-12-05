@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Exam-Kraft Auto-Login",
+  "version": "1.0.0",
+  "description": "Quickly switch and auto-login to a desired Exam-Kraft user (Admin, Teacher, Student, or custom account).",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "exam-kraft-autologin@examkraft.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://*.onrender.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Exam-Kraft Auto-Login"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "https://*.onrender.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -139,7 +139,7 @@ export const VirtualNumpad: React.FC<VirtualNumpadProps> = ({
                 type="button"
                 disabled={isKeyDisabled}
                 onClick={() => handleDigit(k)}
-                className="h-11 rounded-lg bg-white border border-slate-300 hover:bg-primary-50 hover:border-primary-400 active:bg-primary-100 font-semibold text-slate-700 text-lg transition-colors flex items-center justify-center shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[56px] sm:min-h-[44px] touch-manipulation rounded-lg bg-white border border-slate-300 hover:bg-primary-50 hover:border-primary-400 active:bg-primary-100 font-semibold text-slate-700 text-lg transition-colors flex items-center justify-center shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {k}
               </button>
@@ -154,7 +154,7 @@ export const VirtualNumpad: React.FC<VirtualNumpadProps> = ({
           type="button"
           disabled={disabled || !value}
           onClick={handleBackspace}
-          className="h-10 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-700 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-[48px] sm:min-h-[40px] touch-manipulation rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-700 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title="Backspace"
         >
           <Delete className="w-4 h-4" />
@@ -164,7 +164,7 @@ export const VirtualNumpad: React.FC<VirtualNumpadProps> = ({
           type="button"
           disabled={disabled || !value}
           onClick={handleClear}
-          className="h-10 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-[48px] sm:min-h-[40px] touch-manipulation rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title="Clear All"
         >
           <RotateCcw className="w-4 h-4" />
